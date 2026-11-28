@@ -1,14 +1,21 @@
+using System.ComponentModel;
 using System.Drawing.Drawing2D;
 
 namespace FormulaHotlap;
 
 internal sealed class TrackCanvas : Control
 {
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     internal Circuit? Circuit { get; set; }
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     internal Frame? Race { get; set; }
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     internal Lap? Ghost { get; set; }
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     internal double? ReplayTime { get; set; }
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     internal TrainingCar[]? Training { get; set; }
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     internal bool Follow { get; set; } = true;
 
     internal TrackCanvas()
