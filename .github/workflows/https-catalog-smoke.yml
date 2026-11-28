@@ -1,0 +1,52 @@
+name: Public driver catalog
+
+on:
+  push:
+    branches: [ci/windows-verifier]
+    paths: [.github/workflows/https-catalog-smoke.yml]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  download:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    env:
+      CATALOG_URL: https://hp-home.taila1baaa.ts.net/v1/drivers
+    steps:
+      - name: Read the home catalog from an external runner
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import uuid
+          from urllib.error import HTTPError
+          from urllib.request import urlopen
+
+          url = os.environ["CATALOG_URL"]
+          with urlopen(url, timeout=20) as response:
+              assert response.status == 200
+              entries = json.load(response)
+          assert isinstance(entries, list)
+          if entries:
+              entry = entries[0]
+              driver_url = f"{url}/{uuid.UUID(entry['id'])}"
+              with urlopen(driver_url, timeout=20) as response:
+                  driver = json.load(response)
+              assert driver["id"] == entry["id"]
+              assert driver["name"] == entry["name"]
+              assert driver["record"]["time"] == entry["time"]
+              assert len(driver["record"]["replay"]) > 1
+              print("Downloaded and checked a playable driver from the public catalog.")
+          else:
+              print("The public catalog is reachable and empty.")
+
+          try:
+              urlopen(url.removesuffix("/drivers") + "/run", timeout=20)
+          except HTTPError as error:
+              assert error.code == 404
+              print("Private training route is unavailable.")
+          else:
+              raise AssertionError("Private training route is exposed")
+          PY

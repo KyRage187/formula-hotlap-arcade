@@ -33,7 +33,7 @@ Der HTTP-Dienst lauscht auf Loopback. Für den späteren Test vom Laptop kann de
 
 ## Fahrer für Freunde freigeben
 
-Lokal auf demselben Mac starten. `local/shared-drivers` ist der dauerhafte Katalog des Servers.
+Für den Test auf demselben Mac den Build einmal mit `FORMULA_HOTLAP_SHARED_DRIVERS_URL=http://127.0.0.1:8765 ./build.sh` erstellen. `local/shared-drivers` ist der dauerhafte Katalog des Servers.
 
 ```sh
 python3 Tools/training-server.py --shared local/shared-drivers \
@@ -46,10 +46,12 @@ In der Trainingsansicht einen bestätigten Kandidaten benennen und speichern. Da
 
 Für den öffentlichen Betrieb lauscht der Dienst weiterhin auf `127.0.0.1`. `--internet` aktiviert ausschließlich den Fahrerkatalog für einen vorgeschalteten HTTPS-Proxy. Der Katalog nimmt bis zu 500 Fahrer auf und prüft höchstens zwei Einreichungen gleichzeitig. Die App liest die feste HTTPS-Adresse aus dem App-Paket. Der Build setzt sie aus `FORMULA_HOTLAP_SHARED_DRIVERS_URL`. Siehe [Roadmap](../ROADMAP.md).
 
-Den Mac-Build vor dem Start mit `./build.sh` aus dem aktuellen Checkout erzeugen. Der Server veröffentlicht die Zeit, Sektoren und Ghost-Spur aus seiner eigenen Simulation. Die Modellgewichte bleiben auf dem Trainingsgerät.
+Der Server veröffentlicht die Zeit, Sektoren und Ghost-Spur aus seiner eigenen Simulation. Die Modellgewichte bleiben auf dem Trainingsgerät.
 
 ## Windows-Kernprobe
 
 Der Workflow **Windows verifier** baut den Replay-Prüfer auf einem Windows-Runner. Er prüft das gepackte Binary samt DLLs und den Loopback-Katalog und stellt bei Erfolg `formula-hotlap-windows-verifier-x64` bereit. Das entpackte Paket enthält `START-WINDOWS.cmd` für den Test auf dem HP mit seinem vorhandenen Python. Die feste Runde wurde aus dem mitgelieferten Beispiel-Checkpoint erzeugt. Der Werkzeuge-Build dient der Replay-Verifikation und dem Heimserver.
 
 Für den HP baut derselbe Workflow auch `hotlap-hp-server-linux-x64` für Ubuntu 24.04 unter WSL. Dieses Paket verwendet denselben Prüfer und dieselbe Referenzrunde. Es braucht Python 3 und die Linux-Laufzeitbibliotheken der Distribution. Das AMD64-Archiv unter Linux entpacken, mit `python3 windows-check.py --prebuilt` prüfen und mit `python3 training-server.py --internet --shared ~/formula-hotlap-data --trainer build/MaxTrainer` starten. Der separate Katalogordner bleibt bei einem Update erhalten.
+
+Auf dem HP läuft der Katalog in der WSL-Distribution `FormulaHotlap`. Die Windows-Aufgabe **Formula Hotlap Driver Catalog** startet den Prozess beim Systemstart als Linux-Dienstnutzer `hotlap`. Die aktive Version liegt unter `/opt/formula-hotlap/current`, die Daten unter `/var/lib/formula-hotlap/drivers`. Eine lokale Prüfung auf Windows ist `curl.exe --fail http://127.0.0.1:8765/v1/drivers`. Der Prozess bindet nur an Loopback. Der öffentliche Zugriff erfolgt über Tailscale Funnel auf diesen Port.

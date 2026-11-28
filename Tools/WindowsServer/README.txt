@@ -28,6 +28,12 @@ Das Quellpaket für Entwicklung kann MaxTrainer.exe alternativ lokal
 bauen. Dafür braucht der Build-Rechner die Swift-Toolchain und das
 Microsoft C++-Werkzeug samt SDK. https://www.swift.org/install/windows/
 
+Falls Windows den Werkzeuge-Build mit Smart App Control abweist, gibt
+es für den Heimserver ein eigenes Linux-Paket für Ubuntu 24.04 unter
+WSL. Beide Pakete prüfen dieselbe Referenzrunde mit demselben Swift-Code.
+Windows-Spieler brauchen dieses Serverpaket für das Fahren und
+das Abrufen von Ghosts nicht.
+
 Erwartete Ausgabe
 -----------------
 Die Zeit und Eingabezahl stammen aus test-data/reference-lap.json.
