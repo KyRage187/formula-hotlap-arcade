@@ -5,17 +5,9 @@
 - Windows 11, x64
 - Internetzugang für geteilte Fahrer
 
-Das ZIP enthält das Spiel und die erforderlichen Laufzeitdateien.
+## Installation
 
-## Herunterladen und starten
-
-1. [Formula Hotlapt für Windows x64 herunterladen](https://github.com/KyRage187/formula-hotlap-arcade/releases/download/windows-test-0.7.4.19/Formula-Hotlapt-Windows-x64.zip).
-2. Im Explorer auf das ZIP rechtsklicken und **Alle extrahieren…** wählen.
-3. Im entpackten Ordner **Formula Hotlap.exe** öffnen. Die mitgelieferten Dateien bleiben im selben Ordner.
-
-GitHub verlangt für diesen Download eine Anmeldung mit Zugriff auf das Repository.
-
-**Verfügbarer Build:** Version 0.7.4.19 ist eine unsignierte Vorabversion. Wenn Windows die Anwendung beim Start blockiert, ist eine vertrauenswürdig signierte Version erforderlich. [Microsoft zur Windows-Signierung](https://learn.microsoft.com/en-us/windows/apps/develop/smart-app-control/code-signing-for-smart-app-control)
+Formula Hotlapt für Windows wird für den Microsoft Store vorbereitet. Der Store-Link erscheint hier, sobald das Spiel verfügbar ist. Das Paket enthält die erforderlichen Laufzeitdateien.
 
 ## Spielen und trainieren
 

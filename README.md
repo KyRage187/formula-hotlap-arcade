@@ -4,9 +4,9 @@ Fahre auf Zeit, trainiere eigene Fahrer und teile ihre Runden als Ghosts.
 
 ## Spielen und trainieren
 
-[Windows x64 herunterladen und installieren](INSTALL-WINDOWS.md)
+[Formula Hotlapt für Windows](INSTALL-WINDOWS.md)
 
-Das Windows-Paket enthält Spiel und Laufzeitdateien in einem ZIP. Der eingebaute Trainer ist dabei. Die Einbindung eigener Python-Module ist im Mac-Build verfügbar und für Windows noch offen.
+Für Windows ist die Installation über den Microsoft Store vorgesehen. Der eingebaute Trainer ist dabei. Eigene Python-Module lassen sich im Mac-Build einbinden.
 
 ## Entwicklung auf dem Mac
 
