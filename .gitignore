@@ -1,6 +1,8 @@
 /.build/
 /outputs/
 /local/
+/WindowsClient/bin/
+/WindowsClient/obj/
 *.app/
 *.dSYM/
 .DS_Store

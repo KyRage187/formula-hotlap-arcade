@@ -1,0 +1,89 @@
+name: Windows game client
+
+on:
+  push:
+    branches: [main, ci/windows-verifier]
+    paths:
+      - .github/workflows/windows-client.yml
+      - WindowsClient/**
+      - Sources/Driving.swift
+      - Sources/LapTrace.swift
+      - Sources/TrainingReplay.swift
+      - Sources/TrainingRunner.swift
+      - Sources/TrainingModule.swift
+      - Sources/EvolutionTrainingAlgorithm.swift
+      - Tools/MaxPolicy.swift
+      - Tools/WindowsServer/test-data/reference-lap.json
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-x64:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: tryswift/setup-swift@ce5fe39afee72fd792fabab6db8ec3005962daf7 # v1
+        with:
+          swift-version: '6.4.1'
+      - name: Publish Windows game and Swift core
+        shell: pwsh
+        run: |
+          $package = Join-Path $env:RUNNER_TEMP 'Formula Hotlap Windows'
+          dotnet publish WindowsClient/FormulaHotlap.csproj -c Release -r win-x64 --self-contained true -o $package
+          if ($LASTEXITCODE -ne 0) { throw "Windows app compile failed: $LASTEXITCODE" }
+          $bin = Join-Path $package 'core'
+          New-Item -ItemType Directory $bin -Force | Out-Null
+          swiftc -O -warnings-as-errors -D HOTLAP_PORTABLE_SIMD Sources/Driving.swift Sources/LapTrace.swift Sources/TrainingReplay.swift Sources/TrainingModule.swift Sources/TrainingRunner.swift Sources/EvolutionTrainingAlgorithm.swift Tools/MaxPolicy.swift WindowsClient/GameCore.swift -o (Join-Path $bin 'GameCore.exe')
+          if ($LASTEXITCODE -ne 0) { throw "Swift core compile failed: $LASTEXITCODE" }
+          $runtime = $env:Path -split ';' | Where-Object { $_ -and (Test-Path (Join-Path $_ 'swiftCore.dll')) } | Select-Object -First 1
+          if (!$runtime) { throw 'Swift runtime directory not found' }
+          Copy-Item (Join-Path $runtime '*.dll') $bin
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (!$vs) { throw 'Visual Studio C++ tools not found' }
+          $crt = Get-ChildItem (Join-Path $vs 'VC/Redist/MSVC/*/x64/Microsoft.VC*.CRT') -Directory |
+            Sort-Object FullName -Descending | Select-Object -First 1
+          if (!$crt) { throw 'Visual C++ runtime directory not found' }
+          Copy-Item (Join-Path $crt.FullName '*.dll') $bin
+          Copy-Item WindowsClient/README.txt $package
+          foreach ($name in 'GameCore.lib', 'GameCore.exp') {
+            $metadata = Join-Path $bin $name
+            if (Test-Path -LiteralPath $metadata) { Remove-Item -LiteralPath $metadata }
+          }
+          Get-ChildItem -LiteralPath $package -Recurse -File -Filter '*.pdb' | Remove-Item
+          $unexpected = Get-ChildItem -LiteralPath $package -Recurse -File | Where-Object {
+            $_.Extension -notin @('.exe', '.dll') -and
+              $_.Name -notin @('Formula Hotlap.runtimeconfig.json', 'Formula Hotlap.deps.json', 'README.txt')
+          }
+          if ($unexpected) { throw "Unexpected files in Windows package: $($unexpected.Name -join ', ')" }
+      - name: Verify bundled core and launch the game
+        shell: pwsh
+        run: |
+          $package = Join-Path $env:RUNNER_TEMP 'Formula Hotlap Windows'
+          $python = (Get-Command python.exe).Source
+          $env:Path = "$env:SystemRoot\System32;$env:SystemRoot"
+          & $python WindowsClient/smoke.py "$package/core/GameCore.exe" Tools/WindowsServer/test-data/reference-lap.json
+          if ($LASTEXITCODE -ne 0) { throw "Bundled core failed: $LASTEXITCODE" }
+          $game = Start-Process -FilePath "$package/Formula Hotlap.exe" -PassThru
+          try {
+            Start-Sleep -Seconds 4
+            $game.Refresh()
+            if ($game.HasExited) { throw "The game exited: $($game.ExitCode)" }
+            if ($game.MainWindowHandle -eq 0) { throw 'The game did not show a window' }
+            $core = Get-CimInstance Win32_Process -Filter "ParentProcessId=$($game.Id)" | Where-Object Name -eq 'GameCore.exe'
+            if (!$core) { throw 'The game did not start the bundled core' }
+          } finally {
+            if (!$game.HasExited) { [void]$game.CloseMainWindow() }
+            if (!$game.WaitForExit(5000)) { Stop-Process -Id $game.Id -Force }
+          }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: formula-hotlap-windows-test-x64
+          path: ${{ runner.temp }}/Formula Hotlap Windows
+          if-no-files-found: error
+          retention-days: 14

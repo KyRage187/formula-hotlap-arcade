@@ -19,7 +19,7 @@ final class RaceScene: SKScene {
     private let restartButton = CGRect(x: 252, y: 369, width: 282, height: 48)
     private let homeButton = CGRect(x: 252, y: 307, width: 282, height: 48)
     private let cameraButton = CGRect(x: 583, y: 262, width: 286, height: 42)
-    private let practiceButton = CGRect(x: 583, y: 210, width: 286, height: 42)
+    private let enablesHairpinTool = ProcessInfo.processInfo.arguments.contains("--hairpin-training")
     private let ghostButtons: [(GhostChoice, CGRect)] = [
         (.personal, CGRect(x: 583, y: 435, width: 286, height: 46)),
         (.rival, CGRect(x: 583, y: 382, width: 286, height: 46)),
@@ -47,7 +47,6 @@ final class RaceScene: SKScene {
     private let speedLabel = SKLabelNode()
     private let statusLabel = SKLabelNode()
     private let cameraLabel = SKLabelNode()
-    private let practiceLabel = SKLabelNode()
     private var ghostRows: [GhostChoice: (box: SKShapeNode, title: SKLabelNode, time: SKLabelNode)] = [:]
     private var sectorLights: [SKShapeNode] = []
     private let splitBanner = SKNode()
@@ -127,6 +126,13 @@ final class RaceScene: SKScene {
         let navigation = UserDefaults(suiteName: "local.formulahotlap.arcade.navigation")
         let training = UserDefaults(suiteName: "local.formulahotlap.arcade.training")
         let trainingCars = UserDefaults(suiteName: "local.formulahotlap.arcade.trainingcars")
+        let trainingVerified = UserDefaults(suiteName: "local.formulahotlap.arcade.trainingverified")
+        let trainingServer = UserDefaults(suiteName: "local.formulahotlap.arcade.trainingserver")
+        let sharedDrivers = UserDefaults(suiteName: "local.formulahotlap.arcade.sharedrivers")
+        let internetSharing = UserDefaults(suiteName: "local.formulahotlap.arcade.internetsharing")
+        let trainingMenus = UserDefaults(suiteName: "local.formulahotlap.arcade.trainingmenus")
+        let driverLibrary = UserDefaults(suiteName: "local.formulahotlap.arcade.driverlibrary")
+        let driverLibraryLayout = UserDefaults(suiteName: "local.formulahotlap.arcade.driverlibrarylayout")
         var stored = BestLaps(file: recordsFile, comparableFiles: comparableRecordsFiles)
         do {
             try stored.migratePersonalRecords(for: .standard, mode: .automatic, setup: arcadeSetup)
@@ -137,14 +143,14 @@ final class RaceScene: SKScene {
         best = stored.best(for: .standard, mode: .automatic, setup: arcadeSetup)
         personalGhost = stored.bestReplay(for: .standard, mode: .automatic, setup: arcadeSetup)
         self.rival = rival
-        let lookSources = [settings, trainingCars, training, navigation, priorMenu, preview, previous, earlier]
+        let lookSources = [settings, driverLibraryLayout, driverLibrary, trainingMenus, internetSharing, sharedDrivers, trainingServer, trainingVerified, trainingCars, training, navigation, priorMenu, preview, previous, earlier]
         let savedLook = lookSources.compactMap { $0?.string(forKey: "CircuitLook") }.first
         look = savedLook.flatMap(CircuitLook.init(rawValue:)) ?? .evening
-        let savedChoice = [settings, trainingCars, training, navigation, priorMenu, preview]
+        let savedChoice = [settings, driverLibraryLayout, driverLibrary, trainingMenus, internetSharing, sharedDrivers, trainingServer, trainingVerified, trainingCars, training, navigation, priorMenu, preview]
             .compactMap { $0?.string(forKey: "GhostChoice") }.first.flatMap(GhostChoice.init(rawValue:))
         ghostChoice = savedChoice ?? (rival == nil ? .personal : .rival)
         if ghostChoice == .rival && rival == nil { ghostChoice = .personal }
-        startFollowsCar = [settings, trainingCars, training, navigation, priorMenu]
+        startFollowsCar = [settings, driverLibraryLayout, driverLibrary, trainingMenus, internetSharing, sharedDrivers, trainingServer, trainingVerified, trainingCars, training, navigation, priorMenu]
             .compactMap { $0?.object(forKey: "StartFollowsCar") as? Bool }.first ?? true
         let start = Track.northLoop.marker(at: Track.northLoop.outLapStart)
         car = Car(marker: start)
@@ -200,6 +206,7 @@ final class RaceScene: SKScene {
         case 36, 76, 13, 126:
             if !repeatKey && showsAutoStart { armAutomaticThrottle() }
         case 17:
+            guard enablesHairpinTool else { return false }
             if !repeatKey && needsResume { togglePractice() }
         case 37:
             if !repeatKey && needsResume { toggleLook() }
@@ -215,7 +222,8 @@ final class RaceScene: SKScene {
 
     func keyUp(_ key: UInt16) -> Bool {
         keys.remove(key)
-        return [0, 1, 2, 5, 7, 8, 13, 15, 17, 36, 37, 49, 53, 76, 123, 124, 125, 126].contains(key)
+        return (key == 17 && enablesHairpinTool)
+            || [0, 1, 2, 5, 7, 8, 13, 15, 36, 37, 49, 53, 76, 123, 124, 125, 126].contains(key)
     }
 
     func loseFocus() {
@@ -229,9 +237,7 @@ final class RaceScene: SKScene {
             if showsAutoStart && autoStartBounds.contains(point) { armAutomaticThrottle() }
             return
         }
-        if practiceButton.contains(point) {
-            togglePractice()
-        } else if cameraButton.contains(point) {
+        if cameraButton.contains(point) {
             toggleCamera()
         } else if resumeButton.contains(point) {
             setPaused(false)
@@ -271,6 +277,15 @@ final class RaceScene: SKScene {
         rival = driver
         UserDefaults.standard.set(driver.id, forKey: "RivalDriverID")
         selectGhost(.rival)
+    }
+
+    func clearRival(matching id: String) {
+        guard rival?.id == id else { return }
+        rival = nil
+        UserDefaults.standard.set("", forKey: "RivalDriverID")
+        if ghostChoice == .rival {
+            selectGhost(personalGhost == nil ? .off : .personal)
+        }
     }
 
     private var showsAutoStart: Bool { !needsResume && !autoArmed }
@@ -538,7 +553,6 @@ final class RaceScene: SKScene {
 
     private func refreshPause() {
         cameraLabel.text = followsCar ? "Verfolgerkamera" : "Streckenübersicht"
-        practiceLabel.text = practice == nil ? "Haarnadeltraining" : "Zum Zeitfahren"
         for (choice, row) in ghostRows {
             let available = practice == nil && (choice != .rival || rival != nil)
             let selected = available && ghostChoice == choice
@@ -958,7 +972,6 @@ final class RaceScene: SKScene {
         pauseButton(restartButton, title: "Neu starten", key: "R")
         pauseButton(homeButton, title: "Hauptmenü")
         pauseButton(cameraButton, title: "", key: "C", node: cameraLabel)
-        pauseButton(practiceButton, title: "", key: "T", node: practiceLabel)
 
         for (choice, bounds) in ghostButtons {
             let background = box(bounds.minX, bounds.minY, bounds.width, bounds.height,

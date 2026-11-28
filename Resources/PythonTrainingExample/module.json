@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "id": "python-evolution-example",
+  "name": "Python · Evolutionsvorlage",
+  "modelDescription": "Regelbasierte Fahrer entwickeln Lenkschwelle und Kurvenbremse anhand ihrer Ergebnisse weiter.",
+  "entryPoint": "train.py",
+  "parameters": [
+    {"id":"mutation","name":"Mutationsstärke","kind":"decimal","defaultValue":0.08,"minimum":0.01,"maximum":0.24,"step":0.01}
+  ]
+}
