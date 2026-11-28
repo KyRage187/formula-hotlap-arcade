@@ -80,6 +80,8 @@ jobs:
       - name: Build and test the HP server package
         run: |
           set -eu
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends python3
           package="$RUNNER_TEMP/hotlap-hp-server"
           mkdir -p "$package/build"
           cp Tools/WindowsServer/windows-check.py Tools/training-server.py "$package"
@@ -87,6 +89,7 @@ jobs:
           swiftc -O -warnings-as-errors -static-stdlib -D HOTLAP_PORTABLE_SIMD \
             Sources/Driving.swift Sources/LapTrace.swift Tools/MaxPolicy.swift Tools/MaxTrainer.swift \
             -o "$package/build/MaxTrainer"
+          ldd "$package/build/MaxTrainer"
           python3 "$package/windows-check.py" --prebuilt
           tar -C "$package" -czf "$RUNNER_TEMP/hotlap-hp-server-linux-x64.tgz" .
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
