@@ -3,7 +3,7 @@ name: Windows game client
 on:
   push:
     branches: [main, ci/windows-verifier]
-    paths:
+    paths: &windows-client-paths
       - .github/workflows/windows-client.yml
       - WindowsClient/**
       - Sources/Driving.swift
@@ -14,7 +14,15 @@ on:
       - Sources/EvolutionTrainingAlgorithm.swift
       - Tools/MaxPolicy.swift
       - Tools/WindowsServer/test-data/reference-lap.json
+  pull_request:
+    branches: [main]
+    paths: *windows-client-paths
   workflow_dispatch:
+    inputs:
+      package_version:
+        description: Four-part MSIX version, ending in .0
+        default: '1.0.0.0'
+        type: string
 
 permissions:
   contents: read
@@ -81,6 +89,24 @@ jobs:
             if (!$game.HasExited) { [void]$game.CloseMainWindow() }
             if (!$game.WaitForExit(5000)) { Stop-Process -Id $game.Id -Force }
           }
+      - name: Package and verify the Windows Store MSIX
+        shell: pwsh
+        env:
+          STORE_IDENTITY_NAME: ${{ vars.MSIX_STORE_IDENTITY_NAME }}
+          STORE_PUBLISHER: ${{ vars.MSIX_STORE_PUBLISHER }}
+          STORE_PUBLISHER_DISPLAY_NAME: ${{ vars.MSIX_STORE_PUBLISHER_DISPLAY_NAME }}
+          MSIX_VERSION: ${{ inputs.package_version || '1.0.0.0' }}
+        run: |
+          ./WindowsClient/Store/pack.ps1 `
+            -GameDirectory (Join-Path $env:RUNNER_TEMP 'Formula Hotlap Windows') `
+            -OutputDirectory (Join-Path $env:RUNNER_TEMP 'Formula Hotlapt MSIX') `
+            -Version $env:MSIX_VERSION
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: formula-hotlapt-windows-msix-x64
+          path: ${{ runner.temp }}/Formula Hotlapt MSIX/*.msix
+          if-no-files-found: error
+          retention-days: 14
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: formula-hotlap-windows-test-x64

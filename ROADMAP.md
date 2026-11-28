@@ -13,7 +13,7 @@
 - **Lokal zuerst.** Hauptmenü, Ghost-Auswahl und Trainingsbereich auf dem eigenen Mac fertigstellen und gemeinsam testen. Erst danach über Weitergabe und Training durch andere entscheiden.
 - **Fahrerfreigabe über das Internet.** Das Spiel sendet einen trainierten Fahrer beim Freigeben an den Heimserver. Der Server prüft und speichert die Runde. Alle Spielkopien nutzen dieselbe feste HTTPS-Adresse und laden bestätigte Fahrer über **Aktualisieren** in die gemeinsame Fahrerliste, auch aus fremden Netzen. Der Ablauf kommt ohne Konto, Anmeldung, Gruppencode, Einladungslink und manuelle Serverkonfiguration im Spiel aus.
 - **Arbeitsweise.** Der Nutzer verantwortet Produktentscheidungen und Fahrgefühl. Der Hauptagent führt Architektur, Integration und Abnahme. Bei größerer Arbeit können Gameplay, UI, Training und unabhängige QA eigene Verantwortliche bekommen.
-- **Verteilung an Spieler.** Ein separater Spielerlink führt zur Anleitung und zu einem fertigen ZIP je Plattform. Für Windows enthält das ZIP die Anwendung samt Laufzeitdateien. Das Quellrepo bleibt privat. Die Windows-Freigabe folgt auf die Signierung und die Abnahme auf Windows 11. Für eigene Python-Module unter Windows steht die Anbindung noch aus.
+- **Verteilung an Spieler.** Das Quellrepo bleibt privat. Unter Windows ist ein MSIX über den Microsoft Store der gewählte Weg. Microsoft übernimmt die Signierung nach der Zertifizierung. Die Freigabe erfordert einen erfolgreichen Start auf Windows 11. Für eigene Python-Module unter Windows steht die Anbindung noch aus.
 
 ## Reihenfolge der Arbeitspakete
 
