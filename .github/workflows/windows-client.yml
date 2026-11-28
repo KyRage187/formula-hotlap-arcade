@@ -51,6 +51,16 @@ jobs:
           if (!$crt) { throw 'Visual C++ runtime directory not found' }
           Copy-Item (Join-Path $crt.FullName '*.dll') $bin
           Copy-Item WindowsClient/README.txt $package
+          foreach ($name in 'GameCore.lib', 'GameCore.exp') {
+            $metadata = Join-Path $bin $name
+            if (Test-Path -LiteralPath $metadata) { Remove-Item -LiteralPath $metadata }
+          }
+          Get-ChildItem -LiteralPath $package -Recurse -File -Filter '*.pdb' | Remove-Item
+          $unexpected = Get-ChildItem -LiteralPath $package -Recurse -File | Where-Object {
+            $_.Extension -notin @('.exe', '.dll') -and
+              $_.Name -notin @('Formula Hotlap.runtimeconfig.json', 'Formula Hotlap.deps.json', 'README.txt')
+          }
+          if ($unexpected) { throw "Unexpected files in Windows package: $($unexpected.Name -join ', ')" }
       - name: Verify bundled core and launch the game
         shell: pwsh
         run: |

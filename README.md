@@ -1,19 +1,25 @@
-# Formula Hotlap Arcade
+# Formula Hotlapt
 
-Privates Entwicklungsrepo für das Top-down-Zeitfahren auf Kieselring. Mit Auto-Gas, zwei Kameras, persönlichen Ghosts und lokalem Fahrertraining.
+Fahre auf Zeit, trainiere eigene Fahrer und teile ihre Runden als Ghosts.
+
+## Spielen und trainieren
 
 [Windows-Testbuild herunterladen und installieren](INSTALL-WINDOWS.md)
 
-## Build und Start
+Der Windows-Testbuild enthält Spiel und Laufzeitdateien in einem ZIP. Der eingebaute Trainer ist dabei. Die Einbindung eigener Python-Module ist im Mac-Build verfügbar und für Windows noch offen.
+
+Dieses Repo ist privat. Für die Testgruppe ist eine getrennte Download-Seite mit den fertigen Paketen vorgesehen.
+
+## Entwicklung auf dem Mac
 
 Benötigt einen Mac mit Apple Silicon, macOS 13 oder neuer und die Xcode Command Line Tools mit Swift. Der lokale Build verwendet eine Ad-hoc-Signatur.
 
 ```sh
-./build.sh
-open "outputs/Formula Hotlap Arcade 0.7.4.18.app"
+./build.sh "outputs/Formula Hotlapt.app"
+open "outputs/Formula Hotlapt.app"
 ```
 
-Das Buildskript akzeptiert optional einen abweichenden Zielpfad. Neben der App entsteht `Formula Hotlap Python Starter 0.7.4.18.zip`. Persönliche Bestzeiten, Replays und lokale Trainingsdaten werden von der App im Benutzerprofil gespeichert.
+Neben der App entsteht das Python-Starterpaket. Persönliche Bestzeiten, Replays und lokale Trainingsdaten liegen im Benutzerprofil.
 
 ## Tasten
 
@@ -44,7 +50,7 @@ Das Live-Training mit Testmodulen prüfen:
 
 ```sh
 swiftc -O -warnings-as-errors -module-cache-path .build/modules \
-  Sources/{Driving,LapTrace,TrainingModule,TrainingRunner,TrainingSession,SharedDrivers,PythonTrainingModule,EvolutionTrainingAlgorithm,LocalDriverLibrary}.swift \
+  Sources/{Driving,LapTrace,TrainingModule,TrainingReplay,TrainingRunner,TrainingSession,SharedDrivers,PythonTrainingModule,EvolutionTrainingAlgorithm,LocalDriverLibrary}.swift \
   Tools/MaxPolicy.swift Tests/LiveTrainingTests.swift -o .build/LiveTrainingTests
 .build/LiveTrainingTests
 ```
@@ -54,7 +60,7 @@ swiftc -O -warnings-as-errors -module-cache-path .build/modules \
 Eine gespeicherte Trainingsrunde mit ihren Eingaben erneut simulieren:
 
 ```sh
-"outputs/Formula Hotlap Arcade 0.7.4.18.app/Contents/MacOS/MaxTrainer" \
+"outputs/Formula Hotlapt.app/Contents/MacOS/MaxTrainer" \
   --verify-replay /pfad/zur/gespeicherten-runde.json
 ```
 
