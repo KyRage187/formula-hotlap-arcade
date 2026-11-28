@@ -1,5 +1,86 @@
 import Foundation
 
+struct TrainingSimulation {
+    static let track = Track.northLoop
+    static let rate = 120
+    static let step = 1.0 / Double(rate)
+
+    struct Tick {
+        let prior: Car
+        let time: Double
+        let impact: Bool
+        let event: LapTimer.Event?
+    }
+
+    private(set) var car: Car
+    private(set) var projection: Track.Projection
+    private(set) var timer = LapTimer(track: track)
+    private(set) var clock = 0.0
+    private(set) var highWater = 0.0
+    private(set) var lapImpacts = 0
+    private(set) var lap: LapRecord?
+    private(set) var done = false
+    private let captureLap: Bool
+    private var trace = LapTrace()
+    private var progress = 0.0
+    private var lastProgressTick = 0
+    private var tick = 0
+
+    init(captureLap: Bool) {
+        self.captureLap = captureLap
+        let start = Car(marker: Self.track.marker(at: Self.track.outLapStart))
+        car = start
+        projection = Self.track.projection(of: start.position)
+    }
+
+    mutating func advance(_ code: Int) -> Tick {
+        let prior = car
+        let time = clock
+        let oldProgress = projection.progress
+        let input = ThrottleMode.automatic.input(armed: true, gas: false, brake: code >= 3,
+                                                 steering: Double(code % 3 - 1))
+        let impact = car.advance(input, on: Self.track, step: Self.step, tune: .standard, slide: .timeTrial) > 12
+        if impact && timer.startedAt != nil { lapImpacts += 1 }
+        projection = Self.track.projection(of: car.position)
+        let event = timer.advance(from: oldProgress, to: projection.progress, time: time, step: Self.step)
+        let replay = captureLap ? trace.advance(from: prior, to: car, tickStart: time, step: Self.step,
+                                                lapStart: timer.startedAt, impact: impact) : nil
+        if var completed = event?.completedLap {
+            completed.replay = replay
+            lap = completed
+            done = true
+        } else {
+            let change = projection.progress - oldProgress
+            progress += change - (change / Self.track.length).rounded() * Self.track.length
+            if progress > highWater + 1 {
+                highWater = progress
+                lastProgressTick = tick
+            }
+            done = tick - lastProgressTick > Self.rate * 5
+        }
+        clock += Self.step
+        tick += 1
+        return Tick(prior: prior, time: time, impact: impact, event: event)
+    }
+
+    static func verifiedLap(codes: [Int]) -> LapRecord? {
+        guard !codes.isEmpty, codes.count <= rate * 60, codes.allSatisfy({ (0...5).contains($0) }) else { return nil }
+        var simulation = Self(captureLap: true)
+        for code in codes {
+            _ = simulation.advance(code)
+            if simulation.done { return simulation.lap }
+        }
+        return nil
+    }
+}
+
+struct VerifiedTrainingLap: Codable {
+    let generation: Int
+    let candidateID: Int
+    let record: LapRecord
+    let actionCodes: [Int]
+}
+
 struct ReplaySample: Codable, Equatable {
     let time: Double
     let x: Double

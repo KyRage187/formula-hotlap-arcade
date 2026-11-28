@@ -1,6 +1,11 @@
 import Dispatch
 import Foundation
+#if canImport(simd) && !HOTLAP_PORTABLE_SIMD
 import simd
+#endif
+#if os(Windows)
+import ucrt
+#endif
 
 private let track = Track.northLoop
 private let rate = 120
@@ -105,44 +110,18 @@ private struct AttemptCapture {
 private func drive(maxTicks: Int, traceEnabled: Bool = false,
                    captureAttempt: Bool = false,
                    action: (Int, Car, Track.Projection) -> MaxAction?) -> Outcome {
-    var car = Car(marker: track.marker(at: track.outLapStart))
-    var projection = track.projection(of: car.position)
-    var timer = LapTimer(track: track)
-    var trace = LapTrace()
-    var gameClock = 0.0
-    var progress = 0.0
-    var highWater = 0.0
-    var lastProgressTick = 0
-    var impacts = 0
+    var simulation = TrainingSimulation(captureLap: traceEnabled)
     var attempt = captureAttempt ? AttemptCapture() : nil
     for tick in 0..<maxTicks {
-        guard let input = action(tick, car, projection) else { break }
-        let prior = car
-        let impact = car.advance(input.drive, on: track, step: step, tune: .standard, slide: .timeTrial) > 12
-        if impact && timer.startedAt != nil { impacts += 1 }
-        let next = track.projection(of: car.position)
-        let event = timer.advance(from: projection.progress, to: next.progress, time: gameClock, step: step)
-        let replay = traceEnabled
-            ? trace.advance(from: prior, to: car, tickStart: gameClock, step: step,
-                            lapStart: timer.startedAt, impact: impact)
-            : nil
-        let finishAt = event?.completedLap == nil ? nil : timer.startedAt
-        attempt?.append(from: prior, to: car, at: gameClock, impact: impact, event: event, finishAt: finishAt)
-        if var lap = event?.completedLap {
-            lap.replay = replay
-            return Outcome(lap: lap, progress: track.length, impacts: impacts, attempt: attempt)
-        }
-        let change = next.progress - projection.progress
-        progress += change - (change / track.length).rounded() * track.length
-        if progress > highWater + 1 {
-            highWater = progress
-            lastProgressTick = tick
-        }
-        if tick - lastProgressTick > rate * 5 { break }
-        projection = next
-        gameClock += step
+        guard let input = action(tick, simulation.car, simulation.projection) else { break }
+        let step = simulation.advance(input.code)
+        let finishAt = simulation.lap == nil ? nil : simulation.timer.startedAt
+        attempt?.append(from: step.prior, to: simulation.car, at: step.time, impact: step.impact,
+                        event: step.event, finishAt: finishAt)
+        if simulation.done { break }
     }
-    return Outcome(lap: nil, progress: highWater, impacts: impacts, attempt: attempt)
+    return Outcome(lap: simulation.lap, progress: simulation.lap == nil ? simulation.highWater : track.length,
+                   impacts: simulation.lapImpacts, attempt: attempt)
 }
 
 private final class Results<Value>: @unchecked Sendable {
@@ -227,6 +206,7 @@ private struct LiveCandidate: Encodable {
     let sector: Int
     let samples: [ReplaySample]
     let record: LapRecord?
+    let actionCodes: [Int]?
 }
 
 private struct GenerationSnapshot: Encodable {
@@ -240,13 +220,6 @@ private struct GenerationSnapshot: Encodable {
         let file = directory.appendingPathComponent("generation-\(generation).json")
         try JSONEncoder().encode(self).write(to: file, options: .atomic)
     }
-}
-
-private struct FastestVerifiedReplay: Codable {
-    let generation: Int
-    let candidateID: Int
-    let record: LapRecord
-    let actionCodes: [Int]
 }
 
 private func representativeIndices(ranked: [Int], outcomes: [Outcome]) -> [Int] {
@@ -339,7 +312,7 @@ private struct MaxTrainer {
         if arguments.count == 2, arguments[0] == "--verify-replay" {
             do {
                 let input = URL(fileURLWithPath: arguments[1])
-                let challenge = try JSONDecoder().decode(FastestVerifiedReplay.self, from: Data(contentsOf: input))
+                let challenge = try JSONDecoder().decode(VerifiedTrainingLap.self, from: Data(contentsOf: input))
                 let codes = challenge.actionCodes
                 guard !codes.isEmpty, codes.count <= rate * 60, codes.allSatisfy({ (0...5).contains($0) }),
                       drive(maxTicks: codes.count, traceEnabled: true, action: { tick, _, _ in
@@ -481,7 +454,7 @@ private struct MaxTrainer {
                     ($0.candidate.time ?? .infinity) < ($1.candidate.time ?? .infinity)
                 }), let record = quickest.candidate.record, record.time < (liveBest ?? .infinity) {
                     liveBest = record.time
-                    let verified = FastestVerifiedReplay(generation: generation + 1, candidateID: quickest.candidate.id,
+                    let verified = VerifiedTrainingLap(generation: generation + 1, candidateID: quickest.candidate.id,
                                                         record: record, actionCodes: quickest.codes)
                     try JSONEncoder().encode(verified).write(
                         to: settings.output.appendingPathComponent("fastest-verified-v1.json"), options: .atomic)
@@ -571,6 +544,6 @@ private struct MaxTrainer {
         let record = verifiedRecord(outcome, captured: captured, replayed: replayed)
         let attempt = replayed.attempt
         return (LiveCandidate(id: id, time: record?.time, impacts: attempt?.impacts ?? 0, sector: attempt?.sector ?? 0,
-                              samples: attempt?.samples ?? [], record: record), codes)
+                              samples: attempt?.samples ?? [], record: record, actionCodes: record == nil ? nil : codes), codes)
     }
 }

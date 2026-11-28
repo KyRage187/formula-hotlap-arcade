@@ -1,7 +1,36 @@
 import Foundation
+#if canImport(simd) && !HOTLAP_PORTABLE_SIMD
 import simd
+#endif
 
 typealias Point = SIMD2<Double>
+
+#if !canImport(simd) || HOTLAP_PORTABLE_SIMD
+// Match the Double operations used by the Apple simd geometry functions.
+func simd_dot(_ a: Point, _ b: Point) -> Double {
+    a.x * b.x + a.y * b.y
+}
+
+func simd_length_squared(_ point: Point) -> Double {
+    simd_dot(point, point)
+}
+
+func simd_length(_ point: Point) -> Double {
+    simd_length_squared(point).squareRoot()
+}
+
+func simd_normalize(_ point: Point) -> Point {
+    point * (1 / simd_length(point))
+}
+
+func simd_distance_squared(_ a: Point, _ b: Point) -> Double {
+    simd_length_squared(a - b)
+}
+
+func simd_distance(_ a: Point, _ b: Point) -> Double {
+    simd_length(a - b)
+}
+#endif
 
 struct Track {
     struct Projection {

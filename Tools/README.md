@@ -16,3 +16,38 @@ Aus den regelbasierten Fahrern wird der beste vollständige Lauf als Lehrer gew�
 `max-ghost-v1.json` enthält den `LapRecord` des ausgewählten Fahrers. `max-training-v1.json` enthält den Sieger, bis zu vier Vergleichsläufe, Streckengeometrie, Referenzzeit und die Folgen der Sieger-Eingaben von der Outlap bis zur Ziellinie. Die Codes 0, 1, 2 stehen für Links, Geradeaus, Rechts mit Auto-Gas und 3, 4, 5 für dieselben Richtungen mit Bremse. Für jeden Export wird die vollständige Runde erneut ausschließlich aus den erfassten Eingaben gefahren und mit der ursprünglichen Zeitnahme und Geisterspur verglichen.
 
 `max-model-v1.json` enthält Modellspezifikation, Gewichte, Seed und Herkunft des Siegers. Das Werkzeug lädt den erzeugten Checkpoint wieder und prüft, ob das Modell jede gespeicherte Eingabe und die vollständige Geisterspur exakt reproduziert. Ein separater Swift-Spectator kann denselben Checkpoint mit `MaxPolicy.swift` laden und die Eingaben zur Laufzeit berechnen.
+
+## Gespeicherte Generationen vom Server ansehen
+
+Mit Python 3.9 oder neuer lässt sich ein einzelner Lauf auf dem Rechner bereitstellen. Das Verzeichnis enthält die `generation-N.json`-Dateien eines Laufs, optional auch dessen `fastest-verified-v1.json`. Der Server zeigt vorhandene und fertig geschriebene Generationen an.
+
+```sh
+python3 Tools/training-server.py /pfad/zum/lauf --port 8765
+```
+
+Im Spiel **Training → Zum Trainingslauf → Server ansehen** wählen. Die Adresse ist standardmäßig `http://127.0.0.1:8765`. Unter **Lokal ansehen** liegt der bisherige lokale Trainingslauf. Die zuletzt geladenen Replays bleiben bei einer Verbindungsunterbrechung auf dem Bildschirm. Läuft der Server wieder, lädt die App neue Generationen automatisch.
+
+Der HTTP-Dienst lauscht auf Loopback. Für den späteren Test vom Laptop kann der Dienst dort genauso gestartet und über einen SSH-Tunnel zum Mac geleitet werden. Der Swift-Trainer auf dem Laptop und seine Ergebnisgleichheit sind separat zu prüfen.
+
+`GET /v1/run` liefert Lauf-ID, Physikkennung und verfügbare Generationsnummern. `GET /v1/generation-N.json` liefert deren Originalbericht. `GET /v1/fastest-verified-v1.json` liefert, falls vorhanden, die beste bestätigte Runde samt Eingaben für `MaxTrainer --verify-replay`.
+
+## Fahrer für Freunde freigeben
+
+Lokal auf demselben Mac starten. `local/shared-drivers` ist der dauerhafte Katalog des Servers.
+
+```sh
+python3 Tools/training-server.py --shared local/shared-drivers \
+  --trainer "outputs/Formula Hotlap Arcade 0.7.4.5.app/Contents/MacOS/MaxTrainer"
+```
+
+In der Trainingsansicht einen bestätigten Kandidaten benennen und speichern. Danach in **Trainierte Fahrer** auf **Freigeben** klicken. Auf der Empfängerseite **Geteilte Fahrer** öffnen und **Replay ansehen** oder **Als Ghost fahren** auswählen. Ältere Fahrer sind freigabefähig, sobald dieselbe Runde mit aufgezeichneten Eingaben aus dem Training gespeichert wird. Bei älteren Generationsberichten lassen sich die Eingaben des Laufbesten aus `fastest-verified-v1.json` übernehmen.
+
+### Stand der Freigabe
+
+Gruppencode und `--internet` gehören zum Entwicklungsprototyp. Die App liest die Adresse nur aus dem App-Paket. Der Build setzt sie bei Bedarf aus `FORMULA_HOTLAP_SHARED_DRIVERS_URL`. Ohne konfigurierte Adresse ist die gemeinsame Liste noch nicht verfügbar. Siehe [Roadmap](../ROADMAP.md).
+
+Der Server veröffentlicht erst nach erneuter Simulation. Der Katalog enthält Name und Zeit. Beim Abruf kommt die verifizierte Ghost-Spur dazu. Die Modellgewichte bleiben auf dem Trainingsgerät.
+
+## Windows-Kernprobe
+
+Der Workflow **Windows verifier** baut den Replay-Prüfer auf einem Windows-Runner. Er prüft das gepackte Binary samt DLLs und den Loopback-Katalog und stellt bei Erfolg `formula-hotlap-windows-verifier-x64` bereit. Das entpackte Paket enthält `START-WINDOWS.cmd` für den Test auf dem HP mit seinem vorhandenen Python. Die feste Runde wurde aus dem mitgelieferten Beispiel-Checkpoint erzeugt. Der Werkzeuge-Build dient der Replay-Verifikation und dem Heimserver.

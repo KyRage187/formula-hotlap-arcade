@@ -1,0 +1,70 @@
+name: Windows verifier
+
+on:
+  push:
+    branches: [main, ci/windows-verifier]
+    paths:
+      - .github/workflows/windows-verifier.yml
+      - Sources/Driving.swift
+      - Sources/LapTrace.swift
+      - Tools/MaxPolicy.swift
+      - Tools/MaxTrainer.swift
+      - Tools/training-server.py
+      - Tools/WindowsServer/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: tryswift/setup-swift@ce5fe39afee72fd792fabab6db8ec3005962daf7 # v1
+        with:
+          swift-version: '6.4.1'
+      - name: Build Windows verifier and stage the server check
+        shell: pwsh
+        run: |
+          $package = Join-Path $env:RUNNER_TEMP 'Formula Hotlap Heimserver'
+          $bin = Join-Path $package 'build'
+          New-Item -ItemType Directory $bin -Force | Out-Null
+          Copy-Item Tools/WindowsServer/README.txt, Tools/WindowsServer/START-WINDOWS.cmd, Tools/WindowsServer/windows-check.py, Tools/training-server.py $package
+          Copy-Item Tools/WindowsServer/test-data $package -Recurse
+
+          swiftc -O -warnings-as-errors -D HOTLAP_PORTABLE_SIMD Sources/Driving.swift Sources/LapTrace.swift Tools/MaxPolicy.swift Tools/MaxTrainer.swift -o (Join-Path $bin 'MaxTrainer.exe')
+          if ($LASTEXITCODE -ne 0) { throw "Swift compilation failed: $LASTEXITCODE" }
+
+          $runtime = $env:Path -split ';' | Where-Object {
+            $_ -and (Test-Path (Join-Path $_ 'swiftCore.dll'))
+          } | Select-Object -First 1
+          if (!$runtime) { throw 'Swift runtime directory not found' }
+          Copy-Item (Join-Path $runtime '*.dll') $bin
+
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (!$vs) { throw 'Visual Studio C++ tools not found' }
+          $crt = Get-ChildItem (Join-Path $vs 'VC/Redist/MSVC/*/x64/Microsoft.VC*.CRT') -Directory |
+            Sort-Object FullName -Descending | Select-Object -First 1
+          if (!$crt) { throw 'Visual C++ runtime directory not found' }
+          Copy-Item (Join-Path $crt.FullName '*.dll') $bin
+
+      - name: Test the packaged verifier without a developer PATH
+        shell: pwsh
+        run: |
+          $package = Join-Path $env:RUNNER_TEMP 'Formula Hotlap Heimserver'
+          $python = (Get-Command python.exe).Source
+          $env:Path = "$env:SystemRoot\System32;$env:SystemRoot"
+          & $python (Join-Path $package 'windows-check.py') --prebuilt
+          if ($LASTEXITCODE -ne 0) { throw "Packaged verifier test failed: $LASTEXITCODE" }
+      - name: Upload the tested Windows package
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: formula-hotlap-windows-verifier-x64
+          path: ${{ runner.temp }}/Formula Hotlap Heimserver
+          if-no-files-found: error
+          retention-days: 14

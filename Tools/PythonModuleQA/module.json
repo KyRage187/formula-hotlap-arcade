@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "id": "python-purecma-qa",
+  "name": "Python · CMA-ES",
+  "modelDescription": "CMA-ES passt die Gewichte eines einfachen Reglers anhand von Rundenzeit und Streckenfortschritt an.",
+  "entryPoint": "train.py",
+  "parameters": [
+    {
+      "id": "mutation",
+      "name": "Mutationsstärke",
+      "kind": "decimal",
+      "defaultValue": 0.18,
+      "minimum": 0.02,
+      "maximum": 0.6,
+      "step": 0.01
+    }
+  ]
+}

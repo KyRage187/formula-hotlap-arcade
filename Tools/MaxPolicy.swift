@@ -1,5 +1,7 @@
 import Foundation
+#if canImport(simd) && !HOTLAP_PORTABLE_SIMD
 import simd
+#endif
 
 struct MaxAction {
     let code: Int

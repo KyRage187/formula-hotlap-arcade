@@ -1,0 +1,52 @@
+FORMULA HOTLAP ARCADE | HEIMSERVER-TEST FÜR WINDOWS 11
+
+Ziel
+----
+Der HP EliteBook soll den Heimserver betreiben. Spieler trainieren auf
+ihren Geräten und klicken im Spiel auf Freigeben. Der Server prüft und
+speichert die Runde. Andere Spielkopien laden die gemeinsame Liste
+automatisch über eine feste HTTPS-Adresse. Der Spielerablauf kommt
+ohne Konten, Gruppencode und Einladungslink aus.
+
+Dieses Paket testet den Rundenprüfer und den Server auf dem Laptop.
+Für diesen Test lauscht der Server nur an 127.0.0.1. Das Paket richtet
+weder einen Internetzugang noch Einstellungen am Router ein.
+
+Auf dem EliteBook
+----------------
+1. Das ZIP vollständig entpacken, etwa unter Dokumente.
+2. Python 3.9 oder neuer installieren, falls es noch fehlt.
+   https://www.python.org/downloads/windows/
+3. START-WINDOWS.cmd doppelklicken. Das GitHub-Artefakt enthält
+   MaxTrainer.exe und seine DLLs im Ordner build. Der Test verifiziert
+   damit die Referenzrunde und prüft Upload, Liste und Abruf
+   mit einem temporären lokalen Katalog.
+4. test-result.txt an den Projektchat zurückgeben. Das hilft auch,
+   wenn der Build oder die Referenzrunde auf Windows fehlschlägt.
+
+Das Quellpaket für Entwicklung kann MaxTrainer.exe alternativ lokal
+bauen. Dafür braucht der Build-Rechner die Swift-Toolchain und das
+Microsoft C++-Werkzeug samt SDK. https://www.swift.org/install/windows/
+
+Erwartete Ausgabe
+-----------------
+Die Zeit und Eingabezahl stammen aus test-data/reference-lap.json.
+PASS server: POST, catalog, replay download, and rejection of a changed time.
+PASS Windows handoff.
+
+Die CI-Referenz wurde aus dem bereits mitgelieferten Max-Checkpoint
+erzeugt. Sie verwendet keine persönlichen Bestzeiten oder Trainingsläufe.
+
+Optional nach bestandenem Test
+-----------------------------
+In einem Terminal im entpackten Ordner ausführen:
+
+  py -3 windows-check.py --prebuilt --serve
+
+Der Server läuft im Vordergrund auf http://127.0.0.1:8765. Der dauerhafte
+lokale Katalog liegt in shared-drivers. Strg+C beendet den Server.
+Falls nur python.exe vorhanden ist, geht auch python windows-check.py --serve.
+
+Für die spätere Abnahme verbinden sich zwei Geräte aus fremden Netzen
+mit dem Heimserver. Nach dem Windows-Test richten wir dafür die feste
+HTTPS-Adresse und die automatische gemeinsame Liste ein.

@@ -15,7 +15,8 @@ final class MainMenuView: NSView {
     }
 
     enum Action {
-        case drive, training, replay(TrainedDriver), ghost(GhostChoice), rival(TrainedDriver), camera(Bool), look(CircuitLook)
+        case drive, training, replay(TrainedDriver), rival(TrainedDriver), camera(Bool), look(CircuitLook)
+        case sharedDrivers, share(TrainedDriver), deleteDriver(TrainedDriver)
     }
 
     private enum Page {
@@ -33,29 +34,26 @@ final class MainMenuView: NSView {
     private static let logicalSize = CGSize(width: 1120, height: 740)
     private let canvas = MenuCanvas()
     private let best: LapRecord?
-    private let personalGhost: LapRecord?
     private let drivers: [TrainedDriver]
+    private let driverNotice: String?
     private let onAction: (Action) -> Void
     private var page: Page
     private var rival: TrainedDriver?
-    private var selection: GhostChoice
     private var followsCar: Bool
     private var look: CircuitLook
-    private var ghostButtons: [GhostChoice: MenuControl] = [:]
     private var rivalButtons: [String: MenuControl] = [:]
     private var cameraButtons: [MenuControl] = []
     private var lookButtons: [MenuControl] = []
     private weak var libraryScroll: NSScrollView?
     private var libraryPosition = CGPoint.zero
 
-    init(frame: NSRect, best: LapRecord?, personalGhost: LapRecord?, drivers: [TrainedDriver],
-         rival: TrainedDriver?, selection: GhostChoice, followsCar: Bool, look: CircuitLook,
-         screen: Screen = .home, onAction: @escaping (Action) -> Void) {
+    init(frame: NSRect, best: LapRecord?, drivers: [TrainedDriver],
+         rival: TrainedDriver?, followsCar: Bool, look: CircuitLook,
+         screen: Screen = .home, driverNotice: String? = nil, onAction: @escaping (Action) -> Void) {
         self.best = best
-        self.personalGhost = personalGhost
         self.drivers = drivers
+        self.driverNotice = driverNotice
         self.rival = rival
-        self.selection = selection
         self.followsCar = followsCar
         self.look = look
         self.page = Page(screen)
@@ -122,20 +120,19 @@ final class MainMenuView: NSView {
 
     private func render() {
         canvas.subviews.forEach { $0.removeFromSuperview() }
-        ghostButtons.removeAll()
         rivalButtons.removeAll()
         cameraButtons.removeAll()
         lookButtons.removeAll()
         libraryScroll = nil
         switch page {
         case .home:
-            buildHeader(subtitle: "Zeitfahren")
+            buildHeader(subtitle: "Zeitfahren", showsBest: true)
             buildHome()
         case .training:
             buildHeader(subtitle: "Training")
             buildTraining()
         case .settings:
-            buildHeader(subtitle: "Einstellungen")
+            buildHeader(subtitle: "Einstellungen", showsBest: true)
             buildSettings()
         case let .driver(driver):
             buildHeader(subtitle: "Training · Fahrerprofil")
@@ -143,9 +140,10 @@ final class MainMenuView: NSView {
         }
     }
 
-    private func buildHeader(subtitle: String) {
+    private func buildHeader(subtitle: String, showsBest: Bool = false) {
         label("Formula Hotlap", x: 47, y: 652, width: 530, height: 49, size: 42, weight: .semibold)
         label(subtitle, x: 49, y: 622, width: 535, height: 22, size: 18, color: MenuColor.muted)
+        guard showsBest else { return }
         label("PERSÖNLICHE BESTZEIT", x: 802, y: 675, width: 269, height: 18,
               size: 12, weight: .semibold, color: MenuColor.muted, align: .right)
         label(time(best), x: 810, y: 623, width: 261, height: 44, size: 37, weight: .semibold,
@@ -153,12 +151,30 @@ final class MainMenuView: NSView {
     }
 
     private func buildHome() {
-        card(CGRect(x: 294, y: 223, width: 532, height: 354), gradient: true)
-        label("Kieselring", x: 322, y: 522, width: 476, height: 36, size: 30, weight: .semibold, align: .center)
-        let course = MenuCourse(frame: CGRect(x: 336, y: 312, width: 448, height: 202))
+        let previewY: CGFloat = 244
+        let previewHeight: CGFloat = 333
+        let columnWidth: CGFloat = 500
+        let left: CGFloat = 48
+        let right: CGFloat = 572
+        for x in [left, right] {
+            card(CGRect(x: x, y: previewY, width: columnWidth, height: previewHeight), gradient: true)
+        }
+        label("Kieselring", x: left, y: 519, width: columnWidth, height: 40,
+              size: 30, weight: .semibold, align: .center)
+        let course = MenuCourse(frame: CGRect(x: left + 26, y: 268, width: columnWidth - 52, height: 241))
         course.look = look
         canvas.addSubview(course)
-        let drive = control("Fahren", rect: CGRect(x: 340, y: 246, width: 440, height: 57)) { [weak self] _ in
+
+        label("Fahrertraining", x: right, y: 519, width: columnWidth, height: 40,
+              size: 30, weight: .semibold, align: .center)
+        label(drivers.count.formatted(.number.locale(Locale(identifier: "de_DE"))),
+              x: right, y: 361, width: columnWidth, height: 93, size: 78,
+              weight: .semibold, align: .center, monospaced: true)
+        let countLabel = drivers.count == 1 ? "gespeicherter Fahrer" : "gespeicherte Fahrer"
+        label(countLabel, x: right, y: 329, width: columnWidth, height: 30,
+              size: 18, color: MenuColor.muted, align: .center)
+
+        let drive = control("Fahren", rect: CGRect(x: left, y: 151, width: columnWidth, height: 69)) { [weak self] _ in
             self?.onAction(.drive)
         }
         drive.prominent = true
@@ -166,12 +182,12 @@ final class MainMenuView: NSView {
         drive.keyEquivalentModifierMask = []
         drive.fontSize = 24
         drive.keyHint = "↵"
-        buildGhosts()
 
-        let training = control("Training", rect: CGRect(x: 48, y: 38, width: 151, height: 44)) { [weak self] _ in
+        let training = control("Trainieren", rect: CGRect(x: right, y: 151, width: columnWidth, height: 69)) { [weak self] _ in
             self?.open(.training)
         }
-        training.symbol = "flag"
+        training.prominent = true
+        training.fontSize = 24
         let settings = control("", rect: CGRect(x: 1009, y: 38, width: 63, height: 44)) { [weak self] _ in
             self?.open(.settings)
         }
@@ -180,56 +196,33 @@ final class MainMenuView: NSView {
         settings.toolTip = "Einstellungen"
     }
 
-    private func buildGhosts() {
-        label("Ghost beim Fahren", x: 333, y: 188, width: 454, height: 23, size: 15,
-              weight: .semibold, color: MenuColor.muted, align: .center)
-        let items: [(GhostChoice, String, CGFloat, CGFloat)] = [
-            (.personal, "Eigener Ghost", 340, 154), (.rival, rival?.name ?? "Rivale", 502, 160), (.off, "Aus", 670, 110)
-        ]
-        for (choice, title, x, width) in items {
-            let button = control(title, rect: CGRect(x: x, y: 137, width: width, height: 42)) { [weak self] _ in
-                self?.chooseGhost(choice)
-            }
-            ghostButtons[choice] = button
-        }
-        ghostButtons[.rival]?.isEnabled = rival != nil
-        ghostButtons[.rival]?.toolTip = rival.map { "Aktiver Rivale · \($0.name)" } ?? "Wähle im Training einen Rivalen."
-        ghostButtons[.personal]?.toolTip = personalGhost == nil ? "Erscheint nach einer Bestzeit mit Replay." : nil
-        label(time(personalGhost), x: 340, y: 108, width: 154, height: 20, size: 13,
-              color: MenuColor.muted, align: .center, monospaced: true)
-        label(time(rival?.record), x: 502, y: 108, width: 160, height: 20, size: 13,
-              color: MenuColor.muted, align: .center, monospaced: true)
-        updateGhostButtons()
-    }
-
-    private func chooseGhost(_ choice: GhostChoice) {
-        selection = choice
-        updateGhostButtons()
-        onAction(.ghost(choice))
-    }
-
-    private func updateGhostButtons() {
-        for (choice, button) in ghostButtons { mark(button, selected: choice == selection) }
-    }
-
     private func buildTraining() {
-        label("Trainierte Fahrer", x: 49, y: 542, width: 540, height: 38, size: 29, weight: .semibold)
+        let training = control("Trainieren", rect: CGRect(x: 48, y: 505, width: 1024, height: 69)) { [weak self] _ in
+            self?.onAction(.training)
+        }
+        training.prominent = true
+        training.fontSize = 24
+
+        label("Gespeicherte Fahrer", x: 49, y: 440, width: 540, height: 38, size: 29, weight: .semibold)
+        let shared = control("Geteilte Fahrer", rect: CGRect(x: 894, y: 439, width: 178, height: 44)) { [weak self] _ in
+            self?.onAction(.sharedDrivers)
+        }
+        shared.symbol = "person.2"
         if drivers.isEmpty {
-            card(CGRect(x: 48, y: 151, width: 1024, height: 367))
-            label("Noch keine trainierten Fahrer verfügbar.", x: 71, y: 454, width: 710, height: 26,
+            card(CGRect(x: 48, y: 118, width: 1024, height: 301))
+            label("Noch keine Fahrer gespeichert.", x: 71, y: 365, width: 710, height: 26,
                   size: 17, color: MenuColor.muted)
         } else {
             buildDriverList()
         }
         addBack()
-        let training = control("Zum Trainingslauf", rect: CGRect(x: 870, y: 38, width: 202, height: 44)) { [weak self] _ in
-            self?.onAction(.training)
+        if let driverNotice {
+            label(driverNotice, x: 205, y: 46, width: 867, height: 28, size: 16, color: MenuColor.ink)
         }
-        training.prominent = true
     }
 
     private func buildDriverList() {
-        let viewport = CGRect(x: 48, y: 149, width: 1024, height: 376)
+        let viewport = CGRect(x: 48, y: 118, width: 1024, height: 301)
         let scroll = NSScrollView(frame: viewport)
         scroll.drawsBackground = false
         scroll.hasVerticalScroller = true
@@ -244,14 +237,20 @@ final class MainMenuView: NSView {
             label(driver.name, x: 20, y: 44, width: 285, height: 32, size: 23, weight: .semibold, in: row)
             label("\(driver.modelType) · Generation \(driver.generation)", x: 21, y: 17, width: 377, height: 23,
                   size: 14, color: MenuColor.muted, in: row)
-            label(time(driver.record), x: 397, y: 29, width: 145, height: 32, size: 24, weight: .semibold,
+            label(time(driver.record), x: 383, y: 29, width: 128, height: 32, size: 24, weight: .semibold,
                   align: .right, monospaced: true, in: row)
-            let info = control("Details", rect: CGRect(x: 557, y: 24, width: 109, height: 40), in: row) { [weak self] _ in
+            let info = control("Details", rect: CGRect(x: 522, y: 24, width: 86, height: 40), in: row) { [weak self] _ in
                 self?.open(.driver(driver))
             }
             info.symbol = "info.circle"
-            addReplay(driver, at: CGRect(x: 674, y: 24, width: 107, height: 40), in: row)
-            addRival(driver, at: CGRect(x: 789, y: 24, width: 204, height: 40), in: row)
+            addReplay(driver, at: CGRect(x: 616, y: 24, width: 89, height: 40), in: row)
+            addRival(driver, at: CGRect(x: 713, y: 24, width: 162, height: 40), in: row)
+            if driver.shareInputs != nil {
+                let share = control("Freigeben", rect: CGRect(x: 883, y: 24, width: 110, height: 40), in: row) { [weak self] _ in
+                    self?.onAction(.share(driver))
+                }
+                share.setAccessibilityLabel("\(driver.name) für Freunde freigeben")
+            }
         }
         scroll.documentView = list
         canvas.addSubview(scroll)
@@ -278,6 +277,18 @@ final class MainMenuView: NSView {
         }
         addReplay(driver, at: CGRect(x: 25, y: 36, width: 166, height: 46), in: panel)
         addRival(driver, at: CGRect(x: 201, y: 36, width: 239, height: 46), in: panel)
+        if driver.shareInputs != nil {
+            let share = control("Für Freunde freigeben", rect: CGRect(x: 450, y: 36, width: 225, height: 46), in: panel) { [weak self] _ in
+                self?.onAction(.share(driver))
+            }
+            share.symbol = "square.and.arrow.up"
+        }
+        let delete = control("Fahrer löschen", rect: CGRect(x: 807, y: 36, width: 191, height: 46), in: panel) { [weak self] _ in
+            self?.onAction(.deleteDriver(driver))
+        }
+        delete.destructive = true
+        delete.symbol = "trash"
+        delete.setAccessibilityLabel("\(driver.name) löschen")
         addBack()
     }
 
@@ -303,7 +314,6 @@ final class MainMenuView: NSView {
 
     private func chooseRival(_ driver: TrainedDriver) {
         rival = driver
-        selection = .rival
         for (id, button) in rivalButtons { updateRivalButton(id, button: button) }
         onAction(.rival(driver))
     }
@@ -464,6 +474,7 @@ private final class MenuCourse: NSView {
 private final class MenuControl: NSButton {
     var prominent = false { didSet { needsDisplay = true } }
     var selected = false { didSet { needsDisplay = true } }
+    var destructive = false { didSet { needsDisplay = true } }
     var symbol: String? { didSet { needsDisplay = true } }
     var fontSize: CGFloat = 16 { didSet { needsDisplay = true } }
     var keyHint: String? { didSet { needsDisplay = true } }
@@ -512,6 +523,10 @@ private final class MenuControl: NSButton {
             fill = active ? NSColor(hex: 0x90F3EF) : MenuColor.accent
             stroke = fill
             text = MenuColor.background
+        } else if destructive {
+            fill = active ? NSColor(hex: 0x492D3B) : NSColor(hex: 0x2D2432)
+            stroke = NSColor(hex: 0x714450)
+            text = NSColor(hex: 0xFFB9B7)
         } else if selected && isEnabled {
             fill = active ? NSColor(hex: 0x244557) : NSColor(hex: 0x173340)
             stroke = MenuColor.accent

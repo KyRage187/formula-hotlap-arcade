@@ -1,0 +1,186 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Formula Hotlap · Python-Protokoll v1",
+  "$comment": "Validate each inner message independently. See PROTOCOL.md for ID correspondence, seed range, and ordering.",
+  "anyOf": [
+    {"$ref":"#/$defs/start"},
+    {"$ref":"#/$defs/ready"},
+    {"$ref":"#/$defs/actionsRequest"},
+    {"$ref":"#/$defs/actionsReply"},
+    {"$ref":"#/$defs/nextGeneration"},
+    {"$ref":"#/$defs/ack"},
+    {"$ref":"#/$defs/error"}
+  ],
+  "$defs": {
+    "start": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "start" },
+        "version": { "const": 1 },
+        "driverCount": { "type": "integer", "minimum": 4, "maximum": 64 },
+        "seed": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "settings": {
+          "type": "object",
+          "additionalProperties": { "type": "number" }
+        }
+      },
+      "required": [
+        "type",
+        "version",
+        "driverCount",
+        "seed",
+        "settings"
+      ]
+    },
+    "ready": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "ready" },
+        "version": { "const": 1 }
+      },
+      "required": [
+        "type",
+        "version"
+      ]
+    },
+    "actionsRequest": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "actions" },
+        "generation": { "type": "integer", "minimum": 1 },
+        "tick": { "type": "integer", "minimum": 0 },
+        "observations": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/observation" },
+          "minItems": 1,
+          "maxItems": 64
+        }
+      },
+      "required": [
+        "type",
+        "generation",
+        "tick",
+        "observations"
+      ]
+    },
+    "actionsReply": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "actions" },
+        "actions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/action" },
+          "minItems": 1,
+          "maxItems": 64
+        }
+      },
+      "required": [
+        "type",
+        "actions"
+      ]
+    },
+    "nextGeneration": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "nextGeneration" },
+        "generation": { "type": "integer", "minimum": 1 },
+        "results": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/result" },
+          "minItems": 4,
+          "maxItems": 64
+        }
+      },
+      "required": [
+        "type",
+        "generation",
+        "results"
+      ]
+    },
+    "ack": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "ack" }
+      },
+      "required": [
+        "type"
+      ]
+    },
+    "error": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "error" },
+        "message": { "type": "string" }
+      },
+      "required": [
+        "type"
+      ]
+    },
+    "observation": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer", "minimum": 1, "maximum": 64 },
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "heading": { "type": "number" },
+        "speed": { "type": "number", "minimum": 0 },
+        "progress": { "type": "number", "minimum": 0 },
+        "trackOffset": { "type": "number" },
+        "headingError": { "type": "number" },
+        "lookAheadAngle": { "type": "number" },
+        "farLookAheadAngle": { "type": "number" },
+        "sector": { "type": "integer", "minimum": 0 }
+      },
+      "required": [
+        "id",
+        "x",
+        "y",
+        "heading",
+        "speed",
+        "progress",
+        "trackOffset",
+        "headingError",
+        "lookAheadAngle",
+        "farLookAheadAngle",
+        "sector"
+      ]
+    },
+    "action": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer", "minimum": 1, "maximum": 64 },
+        "steering": { "enum": [-1, 0, 1] },
+        "brake": { "type": "boolean" }
+      },
+      "required": [
+        "id",
+        "steering",
+        "brake"
+      ]
+    },
+    "result": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer", "minimum": 1, "maximum": 64 },
+        "sector": { "type": "integer", "minimum": 0 },
+        "impacts": { "type": "integer", "minimum": 0 },
+        "progress": { "type": "number", "minimum": 0 },
+        "splits": {
+          "type": "array",
+          "items": { "type": "number", "minimum": 0 }
+        },
+        "time": { "type": "number", "exclusiveMinimum": 0 }
+      },
+      "required": [
+        "id",
+        "sector",
+        "impacts",
+        "progress",
+        "splits"
+      ]
+    }
+  }
+}
