@@ -314,10 +314,12 @@ private struct MaxTrainer {
                 let input = URL(fileURLWithPath: arguments[1])
                 let challenge = try JSONDecoder().decode(VerifiedTrainingLap.self, from: Data(contentsOf: input))
                 let codes = challenge.actionCodes
-                guard !codes.isEmpty, codes.count <= rate * 60, codes.allSatisfy({ (0...5).contains($0) }),
-                      drive(maxTicks: codes.count, traceEnabled: true, action: { tick, _, _ in
-                          MaxAction(code: codes[tick])
-                      }).lap == challenge.record else { throw Failure("The input trace does not reproduce the lap.") }
+                guard let actual = TrainingSimulation.verifiedLap(codes: codes) else {
+                    throw Failure("The input trace did not produce a complete lap.")
+                }
+                guard actual == challenge.record else {
+                    throw Failure(replayDifference(actual, expected: challenge.record))
+                }
                 print(String(format: "Verified separately: %.9f s, %d actions", challenge.record.time, codes.count))
                 return
             } catch {
@@ -337,6 +339,23 @@ private struct MaxTrainer {
             FileHandle.standardError.write(Data((error.localizedDescription + "\n").utf8))
             exit(EXIT_FAILURE)
         }
+    }
+
+    private static func replayDifference(_ actual: LapRecord, expected: LapRecord) -> String {
+        let actualSamples = actual.replay ?? []
+        let expectedSamples = expected.replay ?? []
+        let samples = zip(actualSamples, expectedSamples)
+        let splitDelta = zip(actual.splits, expected.splits).map { abs($0 - $1) }.max() ?? 0
+        let sampleTimeDelta = samples.map { abs($0.time - $1.time) }.max() ?? 0
+        let positionDelta = samples.map { hypot($0.x - $1.x, $0.y - $1.y) }.max() ?? 0
+        let headingDelta = samples.map { abs($0.heading - $1.heading) }.max() ?? 0
+        let impactDifferences = samples.filter { ($0.impact ?? false) != ($1.impact ?? false) }.count
+        return """
+        The input trace differs from the archived lap.
+        Actual time: \(actual.time), expected: \(expected.time), delta: \(abs(actual.time - expected.time)).
+        Splits: \(actual.splits.count)/\(expected.splits.count), maximum delta: \(splitDelta).
+        Samples: \(actualSamples.count)/\(expectedSamples.count), maximum deltas (time/position/heading): \(sampleTimeDelta)/\(positionDelta)/\(headingDelta), differing impacts: \(impactDifferences).
+        """
     }
 
     private static func train(_ settings: Configuration) throws {
