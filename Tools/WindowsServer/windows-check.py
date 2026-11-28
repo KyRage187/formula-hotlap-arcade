@@ -50,23 +50,24 @@ def verify_round_trip(environment, log):
                     raise RuntimeError(f"Server startup failed: {startup}")
                 url = startup.split()[-1] + "/v1/drivers"
                 lap = json.loads(TEST_LAP.read_text(encoding="utf-8"))
-            canonical = json.loads(subprocess.run([BIN, "--verify-replay", TEST_LAP, "--json"],
-                                                check=True, capture_output=True, env=environment, timeout=15).stdout)
+                checked = subprocess.run([BIN, "--verify-replay", TEST_LAP, "--json"],
+                                         check=True, capture_output=True, env=environment, timeout=15)
+                canonical = json.loads(checked.stdout)
                 payload = {"name": "Kieselring Referenz", "physics": "kieselring-arcade-250-50-v1", "lap": lap}
                 bad_record = {**lap["record"], "time": lap["record"]["time"] - 0.100}
                 request(url, payload={**payload, "lap": {**lap, "record": bad_record}}, status=422)
-            bad_replay = list(lap["record"]["replay"])
-            bad_replay[0] = {**bad_replay[0], "x": bad_replay[0]["x"] + 0.01}
-            bad_record = {**lap["record"], "replay": bad_replay}
-            request(url, payload={**payload, "lap": {**lap, "record": bad_record}}, status=422)
+                bad_replay = list(lap["record"]["replay"])
+                bad_replay[0] = {**bad_replay[0], "x": bad_replay[0]["x"] + 0.01}
+                bad_record = {**lap["record"], "replay": bad_replay}
+                request(url, payload={**payload, "lap": {**lap, "record": bad_record}}, status=422)
                 if request(url) != []:
                     raise RuntimeError("Rejected lap was added to the catalog")
-            rounded_record = {**lap["record"], "time": lap["record"]["time"] + 1e-10}
-            submitted = request(url, payload={**payload, "lap": {**lap, "record": rounded_record}}, status=201)
+                rounded_record = {**lap["record"], "time": lap["record"]["time"] + 1e-10}
+                submitted = request(url, payload={**payload, "lap": {**lap, "record": rounded_record}}, status=201)
                 if request(url) != [submitted]:
                     raise RuntimeError("Verified driver was not listed")
                 downloaded = request(url, "/" + submitted["id"])
-            if downloaded["record"] != canonical:
+                if downloaded["record"] != canonical:
                     raise RuntimeError("Downloaded ghost differs from the verified record")
                 log("PASS server: POST, catalog, canonical replay, and rejection of changed time and pose.")
             finally:
