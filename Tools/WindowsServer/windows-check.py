@@ -41,7 +41,7 @@ def request(url, suffix="", payload=None, status=200):
 
 def verify_round_trip(environment, log):
     with tempfile.TemporaryDirectory(prefix="hotlap-catalog-") as catalog:
-        arguments = [sys.executable, SERVER, "--shared", catalog, "--trainer", BIN, "--port", "0"]
+        arguments = [sys.executable, SERVER, "--internet", "--shared", catalog, "--trainer", BIN, "--port", "0"]
         with subprocess.Popen(arguments, cwd=ROOT, stdout=subprocess.PIPE, env=environment,
                               encoding="utf-8", errors="replace") as server:
             try:
@@ -49,6 +49,7 @@ def verify_round_trip(environment, log):
                 if "http://127.0.0.1:" not in startup:
                     raise RuntimeError(f"Server startup failed: {startup}")
                 url = startup.split()[-1] + "/v1/drivers"
+                request(url.removesuffix("/drivers"), "/run", status=404)
                 lap = json.loads(TEST_LAP.read_text(encoding="utf-8"))
                 checked = subprocess.run([BIN, "--verify-replay", TEST_LAP, "--json"],
                                          check=True, capture_output=True, env=environment, timeout=15)
@@ -82,7 +83,6 @@ def main():
     args = options.parse_args()
     result_path = ROOT / "test-result.txt"
     environment = dict(os.environ)
-    environment.pop("HOTLAP_SHARE_TOKEN", None)
     environment["PYTHONIOENCODING"] = "utf-8"
 
     with result_path.open("w", encoding="utf-8") as result:

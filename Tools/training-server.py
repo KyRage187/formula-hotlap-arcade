@@ -3,7 +3,6 @@
 
 import argparse
 import hashlib
-import hmac
 import json
 import os
 import re
@@ -13,7 +12,7 @@ import uuid
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from threading import BoundedSemaphore
+from threading import BoundedSemaphore, Lock
 
 
 GENERATION = re.compile(r"generation-([1-9][0-9]{0,2})\.json")
@@ -21,7 +20,33 @@ PHYSICS = "kieselring-arcade-250-50-v1"
 DRIVERS = "/v1/drivers"
 
 
-def verified_driver(submission, trainer, folder):
+class CatalogFull(Exception):
+    """The public catalog reached its storage limit."""
+
+
+class CatalogServer(ThreadingHTTPServer):
+    def __init__(self, address, handler):
+        self.connections = BoundedSemaphore(16)
+        super().__init__(address, handler)
+
+    def process_request(self, request, client_address):
+        if not self.connections.acquire(blocking=False):
+            self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request, client_address)
+        except BaseException:
+            self.connections.release()
+            raise
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self.connections.release()
+
+
+def verified_driver(submission, trainer, folder, publish_lock, catalog_limit):
     name = submission["name"].strip()
     lap = submission["lap"]
     if not 1 <= len(name) <= 40 or not name.isprintable() or submission["physics"] != PHYSICS:
@@ -41,7 +66,11 @@ def verified_driver(submission, trainer, folder):
                   "modelType": f"Geteilt · Kandidat #{candidate}", "record": record}
         output = Path(staging) / "driver.json"
         output.write_text(json.dumps(driver, allow_nan=False), encoding="utf-8")
-        output.replace(folder / f"{driver_id}.json")
+        target = folder / f"{driver_id}.json"
+        with publish_lock:
+            if catalog_limit and not target.exists() and sum(1 for _ in folder.glob("*.json")) >= catalog_limit:
+                raise CatalogFull
+            output.replace(target)
     return summary(driver)
 
 
@@ -53,40 +82,39 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run", nargs="?", type=Path, help="Directory containing the trainer's generation JSON files")
     parser.add_argument("--port", type=int, default=8765)
-    parser.add_argument("--internet", action="store_true", help="Require a group code and serve only the driver catalog")
+    parser.add_argument("--internet", action="store_true", help="Serve only the public driver catalog behind an HTTPS proxy")
     parser.add_argument("--shared", type=Path, help="Storage directory for the shared driver catalog")
     parser.add_argument("--trainer", type=Path, help="Path to MaxTrainer for replay verification")
     args = parser.parse_args()
     run = args.run.resolve() if args.run else None
     folder = args.shared.resolve() if args.shared else None
     trainer = args.trainer.resolve() if args.trainer else None
-    token = os.environ.get("HOTLAP_SHARE_TOKEN", "").strip()
     if not (run or folder):
         parser.error("provide a run directory or --shared")
     if run and not run.is_dir():
         parser.error("run must be an existing directory")
     if folder and (not trainer or not trainer.is_file() or not os.access(trainer, os.X_OK)):
         parser.error("--shared requires an executable --trainer")
-    if args.internet and (not folder or run is not None or len(token) < 32):
-        parser.error("--internet requires --shared, a HOTLAP_SHARE_TOKEN of at least 32 characters, and no run directory")
+    if args.internet and (not folder or run is not None):
+        parser.error("--internet requires --shared and no run directory")
     if folder:
         folder.mkdir(parents=True, exist_ok=True)
     verification_slots = BoundedSemaphore(2)
+    publish_lock = Lock()
+    catalog_limit = 500 if args.internet else None
 
     class Handler(BaseHTTPRequestHandler):
-        def authorize_sharing(self):
+        timeout = 5
+
+        def has_catalog(self):
             if folder is None:
                 self.send_error(HTTPStatus.NOT_FOUND)
-                return False
-            header = self.headers.get("Authorization", "")
-            if token and not hmac.compare_digest(header.encode(), f"Bearer {token}".encode()):
-                self.send_error(HTTPStatus.UNAUTHORIZED)
                 return False
             return True
 
         def do_GET(self):
             if self.path == DRIVERS or self.path.startswith(DRIVERS + "/"):
-                if self.authorize_sharing():
+                if self.has_catalog():
                     self.list_or_download()
                 return
             if run is None:
@@ -143,18 +171,20 @@ def main():
             if self.path != DRIVERS:
                 self.send_error(HTTPStatus.NOT_FOUND)
                 return
-            if not self.authorize_sharing():
+            if not self.has_catalog():
                 return
             if not verification_slots.acquire(blocking=False):
                 self.send_error(HTTPStatus.SERVICE_UNAVAILABLE)
                 return
             try:
-                self.connection.settimeout(5)
                 length = int(self.headers.get("Content-Length", 0))
                 if not 0 < length <= 262144:
                     self.send_error(HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
                     return
-                entry = verified_driver(json.loads(self.rfile.read(length)), trainer, folder)
+                entry = verified_driver(json.loads(self.rfile.read(length)), trainer, folder, publish_lock, catalog_limit)
+            except CatalogFull:
+                self.send_error(HTTPStatus.SERVICE_UNAVAILABLE, "Driver catalog is full")
+                return
             except (ValueError, TypeError, KeyError, AttributeError, RecursionError, subprocess.CalledProcessError):
                 self.send_error(HTTPStatus.UNPROCESSABLE_ENTITY)
                 return
@@ -177,7 +207,7 @@ def main():
             if str(code) not in {"200", "201"}:
                 super().log_request(code, size)
 
-    with ThreadingHTTPServer(("127.0.0.1", args.port), Handler) as server:
+    with CatalogServer(("127.0.0.1", args.port), Handler) as server:
         print(f"Formula Hotlap · http://127.0.0.1:{server.server_port}", flush=True)
         try:
             server.serve_forever()

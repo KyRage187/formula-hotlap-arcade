@@ -68,3 +68,30 @@ jobs:
           path: ${{ runner.temp }}/Formula Hotlap Heimserver
           if-no-files-found: error
           retention-days: 14
+
+  hp-server-linux:
+    runs-on: ubuntu-24.04
+    container: swift:6.4.1-noble
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Build and test the HP server package
+        run: |
+          set -eu
+          package="$RUNNER_TEMP/hotlap-hp-server"
+          mkdir -p "$package/build"
+          cp Tools/WindowsServer/windows-check.py Tools/training-server.py "$package"
+          cp -R Tools/WindowsServer/test-data "$package"
+          swiftc -O -warnings-as-errors -static-stdlib -D HOTLAP_PORTABLE_SIMD \
+            Sources/Driving.swift Sources/LapTrace.swift Tools/MaxPolicy.swift Tools/MaxTrainer.swift \
+            -o "$package/build/MaxTrainer"
+          python3 "$package/windows-check.py" --prebuilt
+          tar -C "$package" -czf "$RUNNER_TEMP/hotlap-hp-server-linux-x64.tgz" .
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: hotlap-hp-server-linux-x64
+          path: ${{ runner.temp }}/hotlap-hp-server-linux-x64.tgz
+          if-no-files-found: error
+          retention-days: 14
