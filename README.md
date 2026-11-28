@@ -2,6 +2,8 @@
 
 Privates Entwicklungsrepo für das Top-down-Zeitfahren auf Kieselring. Mit Auto-Gas, zwei Kameras, persönlichen Ghosts und lokalem Fahrertraining.
 
+[Windows-Testbuild herunterladen und installieren](INSTALL-WINDOWS.md)
+
 ## Build und Start
 
 Benötigt einen Mac mit Apple Silicon, macOS 13 oder neuer und die Xcode Command Line Tools mit Swift. Der lokale Build verwendet eine Ad-hoc-Signatur.
