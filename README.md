@@ -4,11 +4,9 @@ Fahre auf Zeit, trainiere eigene Fahrer und teile ihre Runden als Ghosts.
 
 ## Spielen und trainieren
 
-[Windows-Testbuild herunterladen und installieren](INSTALL-WINDOWS.md)
+[Windows x64 herunterladen und installieren](INSTALL-WINDOWS.md)
 
-Der Windows-Testbuild enthält Spiel und Laufzeitdateien in einem ZIP. Der eingebaute Trainer ist dabei. Die Einbindung eigener Python-Module ist im Mac-Build verfügbar und für Windows noch offen.
-
-Dieses Repo ist privat. Für die Testgruppe ist eine getrennte Download-Seite mit den fertigen Paketen vorgesehen.
+Das Windows-Paket enthält Spiel und Laufzeitdateien in einem ZIP. Der eingebaute Trainer ist dabei. Die Einbindung eigener Python-Module ist im Mac-Build verfügbar und für Windows noch offen.
 
 ## Entwicklung auf dem Mac
 

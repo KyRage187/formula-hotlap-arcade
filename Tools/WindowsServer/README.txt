@@ -2,7 +2,7 @@ FORMULA HOTLAP ARCADE | HEIMSERVER-TEST FÜR WINDOWS 11
 
 Ziel
 ----
-Der HP EliteBook soll den Heimserver betreiben. Spieler trainieren auf
+Der Katalogserver kann unter Windows betrieben werden. Spieler trainieren auf
 ihren Geräten und klicken im Spiel auf Freigeben. Der Server prüft und
 speichert die Runde. Andere Spielkopien laden die gemeinsame Liste
 automatisch über eine feste HTTPS-Adresse. Der Spielerablauf kommt
@@ -12,7 +12,7 @@ Dieses Paket testet den Rundenprüfer und den Server auf dem Laptop.
 Für diesen Test lauscht der Server nur an 127.0.0.1. Das Paket richtet
 weder einen Internetzugang noch Einstellungen am Router ein.
 
-Auf dem EliteBook
+Unter Windows
 ----------------
 1. Das ZIP vollständig entpacken, etwa unter Dokumente.
 2. Python 3.9 oder neuer installieren, falls es noch fehlt.

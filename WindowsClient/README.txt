@@ -1,4 +1,4 @@
-Formula Hotlap Arcade | Windows x64 Testbuild
+Formula Hotlapt | Windows x64
 
 ZIP vollständig entpacken und Formula Hotlap.exe starten.
 Fahren: A/D oder Pfeile lenken, S oder Pfeil nach unten bremst, C wechselt
@@ -10,8 +10,8 @@ verwendet dieselbe öffentliche Adresse wie der Mac.
 
 Unter Trainieren läuft die eingebaute Swift-Evolutionsstrategie. Die
 schnellste bestätigte Trainingsrunde wird lokal gespeichert. Nach dem
-Lauf einen Namen eingeben und über Freigeben an den HP senden.
+Lauf einen Namen eingeben und über Freigeben im Katalog teilen.
 
-Der Testbuild enthält die benötigten Swift- und .NET-Laufzeitdateien.
-Windows-Rechner mit Smart App Control können den unsignierten Testbuild
-blockieren. Für die Verteilung steht die Windows-Signierung noch aus.
+Das Paket enthält die erforderlichen Laufzeitdateien.
+Version 0.7.4.19 ist eine unsignierte Vorabversion. Wenn Windows den
+Start blockiert, ist eine vertrauenswürdig signierte Version erforderlich.
