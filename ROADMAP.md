@@ -13,14 +13,14 @@
 - **Lokal zuerst.** Hauptmenü, Ghost-Auswahl und Trainingsbereich auf dem eigenen Mac fertigstellen und gemeinsam testen. Erst danach über Weitergabe und Training durch andere entscheiden.
 - **Fahrerfreigabe über das Internet.** Das Spiel sendet einen trainierten Fahrer beim Freigeben an den Heimserver. Der Server prüft und speichert die Runde. Alle Spielkopien nutzen dieselbe feste HTTPS-Adresse und laden bestätigte Fahrer über **Aktualisieren** in die gemeinsame Fahrerliste, auch aus fremden Netzen. Der Ablauf kommt ohne Konto, Anmeldung, Gruppencode, Einladungslink und manuelle Serverkonfiguration im Spiel aus.
 - **Arbeitsweise.** Der Nutzer verantwortet Produktentscheidungen und Fahrgefühl. Der Hauptagent führt Architektur, Integration und Abnahme. Bei größerer Arbeit können Gameplay, UI, Training und unabhängige QA eigene Verantwortliche bekommen.
-- **Verteilung an Spieler.** Ein separater Spielerlink führt zur Anleitung und zu einem fertigen ZIP je Plattform. Für Windows enthält das ZIP die Anwendung samt Laufzeitdateien. Das Quellrepo bleibt privat. Die Windows-Freigabe folgt auf die Signierung und den Spieltest am HP. Für eigene Python-Module unter Windows steht die Anbindung noch aus.
+- **Verteilung an Spieler.** Ein separater Spielerlink führt zur Anleitung und zu einem fertigen ZIP je Plattform. Für Windows enthält das ZIP die Anwendung samt Laufzeitdateien. Das Quellrepo bleibt privat. Die Windows-Freigabe folgt auf die Signierung und die Abnahme auf Windows 11. Für eigene Python-Module unter Windows steht die Anbindung noch aus.
 
 ## Reihenfolge der Arbeitspakete
 
 - **1 · Python-Starterpaket und Import.** Vollständiges ZIP und eigenständiges v1-Protokoll. CMA-ES und die Vorlage wurden vom Nutzer im Spiel ausprobiert und zeigen unterschiedliche Fahrweisen. Dokumentation beschreibt die Spielregeln ohne vorausgesetztes Streckenwissen. Die genaue gemeinsame Prüfung des Wechsels von Generation 1 zu 2 mit 20 Fahrern steht aus.
 - **2 · Live-Steuerung.** Die gemeinsame Abnahme findet in 0.7.4.12 statt. Danach vergleichen wir den Fortschritt und die Rundenzeiten der Module über mehrere Generationen. Aufbewahrung kompletter Läufe wird separat entschieden.
-- **3 · Windows-Kernprobe.** Sobald der HP oder eine Windows-VM verfügbar ist, eine identische Eingabespur auf beiden Plattformen prüfen.
-- **Pre-Launch für die erste Testgruppe.** Benötigt einen spielbaren Windows-Build mit Fahren und Trainieren, einen reproduzierbaren Stand im privaten GitHub-Repo und geteilte Fahrer über den HP-Heimserver aus fremden Netzen. Die Windows-Kernprobe auf dem HP ist der erste Schritt. Neue Strecken folgen als eigenes Paket.
+- **3 · Windows-Kernprobe.** Identische Eingaben wurden unter macOS und Windows mit übereinstimmenden Rundenzeiten, Sektoren und Replay-Spuren geprüft.
+- **Windows-Veröffentlichung.** Benötigt einen signierten Windows-Build mit Fahren und Trainieren, einen reproduzierbaren Stand im Entwicklungsrepo und einen Abnahmelauf mit geteilten Fahrern aus unterschiedlichen Netzen. Neue Strecken folgen als eigenes Paket.
 - **4 · Streckenarchitektur und nächste Strecke.** Dieselbe Modul-Schnittstelle auf einem zweiten Testlayout prüfen. Runden, Ghosts und Replays der jeweiligen Strecke zuordnen. Danach eine neue spielbare Strecke bauen.
 - **5 · Windows-Spielclient.** Fahren und Trainieren im Windows-Build separat abnehmen.
 
@@ -60,10 +60,10 @@
 
 ## Vorbereitung vor dem Teilen
 
-- **Privates Entwicklungsrepo.** Swift-Quellcode, Buildskripte und eigene Quelldateien für Assets behalten wir im privaten Projekt. Die erste Testgruppe bekommt ein separat gebautes Mac-Paket. Persönliche Runden, lokale Trainingsdaten und Zugangsdaten gehören nicht in einen öffentlichen Download. Vor dem Teilen prüfen, welche Nutzungsrechte für Assets, Sounds und eine öffentliche Darstellung von Max vorliegen. [GitHub-Zugriffsverwaltung](https://docs.github.com/en/repositories/creating-and-managing-repositories/access-to-repositories)
+- **Privates Entwicklungsrepo.** Swift-Quellcode, Buildskripte und eigene Quelldateien für Assets behalten wir im privaten Projekt. Spieler erhalten separat gebaute Pakete. Persönliche Runden, lokale Trainingsdaten und Zugangsdaten gehören nicht in einen öffentlichen Download. Vor dem Teilen prüfen, welche Nutzungsrechte für Assets, Sounds und eine öffentliche Darstellung von Max vorliegen. [GitHub-Zugriffsverwaltung](https://docs.github.com/en/repositories/creating-and-managing-repositories/access-to-repositories)
 - **Erster Git-Stand.** 0.7.4.2 ist die Basis für das private GitHub-Repo. Der Checkout enthält die zum Bauen nötigen Max-Daten. Persönliche Replays und lokale Trainingsläufe bleiben außerhalb von Git.
 - **Auslieferung.** Für eine direkte Mac-Beta ein mit Developer ID signiertes und notarisiertes Paket auf einem weiteren Mac testen. Im Paket enthaltene Assets und Teile des kompilierten Codes bleiben technisch analysierbar. [Apple zur Mac-Auslieferung](https://developer.apple.com/macos/distribution/)
-- **Windows-Testgruppe.** Ziel ist ein fertiger Download, den Tester entpacken und starten können. Das Entwicklungsrepo dokumentiert den Build. Die Windows-Abnahme prüft den Download auf einem Rechner ohne Swift-Compiler und Visual Studio.
+- **Windows-Download.** Das Paket soll sich nach dem Entpacken direkt starten lassen. Das Entwicklungsrepo dokumentiert den Build. Die Windows-Abnahme prüft den Download auf einem Rechner ohne Swift-Compiler und Visual Studio.
 - **Offene Anbindung für Fahrer.** Für eine spätere Veröffentlichung die lokale Python-Schnittstelle und das Replay-Format als separates Paket prüfen. Das Spielprojekt bleibt privat. Die Auswertung spielt Eingaben mit der passenden Physik nach und bestimmt Zeit und Sektoren selbst.
 
 ## Nach der lokalen Abnahme
