@@ -1,10 +1,5 @@
 import Foundation
 
-struct TrainingInputs: Codable {
-    let candidateID: Int
-    let actionCodes: [Int]
-}
-
 struct TrainedDriver: Codable, Identifiable {
     let id: String
     let name: String

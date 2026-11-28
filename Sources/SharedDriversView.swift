@@ -11,7 +11,7 @@ struct SharedDriversView: View {
     @State private var entries: [SharedDriverEntry] = []
     @State private var busy = false
     @State private var published = false
-    @State private var message = ""
+    @State private var message = "Klicke auf Aktualisieren, um geteilte Fahrer zu laden."
     @State private var actionTask: Task<Void, Never>?
 
     private let accent = Color(red: 0.34, green: 0.87, blue: 0.87)
@@ -23,6 +23,11 @@ struct SharedDriversView: View {
             HStack {
                 Text("Geteilte Fahrer").font(.system(size: 38, weight: .bold))
                 Spacer()
+                if client != nil {
+                    Button("Aktualisieren") { actionTask = Task { await refresh() } }
+                        .controlSize(.large)
+                        .disabled(busy)
+                }
             }
             if let driverToPublish, client != nil, !published {
                 HStack {
@@ -70,14 +75,7 @@ struct SharedDriversView: View {
         .onExitCommand(perform: leave)
         .onDisappear { actionTask?.cancel() }
         .task {
-            guard client != nil else { return }
-            if let driverToPublish { await publish(driverToPublish) }
-            else {
-                while !Task.isCancelled {
-                    await refresh()
-                    try? await Task.sleep(for: .seconds(8))
-                }
-            }
+            if client != nil, let driverToPublish { await publish(driverToPublish) }
         }
     }
 
