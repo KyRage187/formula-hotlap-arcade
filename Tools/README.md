@@ -37,7 +37,7 @@ Lokal auf demselben Mac starten. `local/shared-drivers` ist der dauerhafte Katal
 
 ```sh
 python3 Tools/training-server.py --shared local/shared-drivers \
-  --trainer "outputs/Formula Hotlap Arcade 0.7.4.5.app/Contents/MacOS/MaxTrainer"
+  --trainer "outputs/Formula Hotlap Arcade 0.7.4.18.app/Contents/MacOS/MaxTrainer"
 ```
 
 In der Trainingsansicht einen bestätigten Kandidaten benennen und speichern. Danach in **Trainierte Fahrer** auf **Freigeben** klicken. Auf der Empfängerseite **Geteilte Fahrer** öffnen und **Replay ansehen** oder **Als Ghost fahren** auswählen. Ältere Fahrer sind freigabefähig, sobald dieselbe Runde mit aufgezeichneten Eingaben aus dem Training gespeichert wird. Bei älteren Generationsberichten lassen sich die Eingaben des Laufbesten aus `fastest-verified-v1.json` übernehmen.
@@ -46,7 +46,7 @@ In der Trainingsansicht einen bestätigten Kandidaten benennen und speichern. Da
 
 Gruppencode und `--internet` gehören zum Entwicklungsprototyp. Die App liest die Adresse nur aus dem App-Paket. Der Build setzt sie bei Bedarf aus `FORMULA_HOTLAP_SHARED_DRIVERS_URL`. Ohne konfigurierte Adresse ist die gemeinsame Liste noch nicht verfügbar. Siehe [Roadmap](../ROADMAP.md).
 
-Der Server veröffentlicht erst nach erneuter Simulation. Der Katalog enthält Name und Zeit. Beim Abruf kommt die verifizierte Ghost-Spur dazu. Die Modellgewichte bleiben auf dem Trainingsgerät.
+Den Mac-Build vor dem Start mit `./build.sh` aus dem aktuellen Checkout erzeugen. Der Server veröffentlicht die Zeit, Sektoren und Ghost-Spur aus seiner eigenen Simulation. Die Modellgewichte bleiben auf dem Trainingsgerät.
 
 ## Windows-Kernprobe
 

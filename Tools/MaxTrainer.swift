@@ -309,7 +309,8 @@ private struct Failure: LocalizedError {
 private struct MaxTrainer {
     static func main() {
         let arguments = Array(CommandLine.arguments.dropFirst())
-        if arguments.count == 2, arguments[0] == "--verify-replay" {
+        if arguments.first == "--verify-replay", (arguments.count == 2
+            || (arguments.count == 3 && arguments[2] == "--json")) {
             do {
                 let input = URL(fileURLWithPath: arguments[1])
                 let challenge = try JSONDecoder().decode(VerifiedTrainingLap.self, from: Data(contentsOf: input))
@@ -317,10 +318,14 @@ private struct MaxTrainer {
                 guard let actual = TrainingSimulation.verifiedLap(codes: codes) else {
                     throw Failure("The input trace did not produce a complete lap.")
                 }
-                guard actual == challenge.record else {
+                guard actual == challenge.record || matchesReplay(actual, expected: challenge.record) else {
                     throw Failure(replayDifference(actual, expected: challenge.record))
                 }
-                print(String(format: "Verified separately: %.9f s, %d actions", challenge.record.time, codes.count))
+                if arguments.count == 3 {
+                    FileHandle.standardOutput.write(try JSONEncoder().encode(actual))
+                } else {
+                    print(String(format: "Verified separately: %.9f s, %d actions", actual.time, codes.count))
+                }
                 return
             } catch {
                 FileHandle.standardError.write(Data((error.localizedDescription + "\n").utf8))
@@ -329,7 +334,7 @@ private struct MaxTrainer {
         }
         if arguments.contains("--help") {
             print("max-trainer [--quick] [--live] [--from-model FILE] [--target SEC] [--live-delay-ms MS] [--sigma N] [--generations 0...500] [--seed N] [--output DIR]")
-            print("max-trainer --verify-replay FILE")
+            print("max-trainer --verify-replay FILE [--json]")
             return
         }
         do {
@@ -338,6 +343,24 @@ private struct MaxTrainer {
         } catch {
             FileHandle.standardError.write(Data((error.localizedDescription + "\n").utf8))
             exit(EXIT_FAILURE)
+        }
+    }
+
+    private static func matchesReplay(_ actual: LapRecord, expected: LapRecord) -> Bool {
+        // Platform math can differ by a few ulps. Require the complete frame and contact sequence.
+        let timeTolerance = 1e-8
+        let positionTolerance = 1e-6
+        let headingTolerance = 1e-8
+        guard abs(actual.time - expected.time) <= timeTolerance,
+              actual.splits.count == expected.splits.count,
+              zip(actual.splits, expected.splits).allSatisfy({ abs($0 - $1) <= timeTolerance }),
+              let actualSamples = actual.replay, let expectedSamples = expected.replay,
+              actualSamples.count == expectedSamples.count else { return false }
+        return zip(actualSamples, expectedSamples).allSatisfy { lhs, rhs in
+            abs(lhs.time - rhs.time) <= timeTolerance
+                && hypot(lhs.x - rhs.x, lhs.y - rhs.y) <= positionTolerance
+                && abs(lhs.heading - rhs.heading) <= headingTolerance
+                && lhs.impact == rhs.impact
         }
     }
 

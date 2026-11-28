@@ -31,11 +31,15 @@ Microsoft C++-Werkzeug samt SDK. https://www.swift.org/install/windows/
 Erwartete Ausgabe
 -----------------
 Die Zeit und Eingabezahl stammen aus test-data/reference-lap.json.
-PASS server: POST, catalog, replay download, and rejection of a changed time.
+PASS server: POST, catalog, canonical replay, and rejection of changed time and pose.
 PASS Windows handoff.
 
 Die CI-Referenz wurde aus dem bereits mitgelieferten Max-Checkpoint
 erzeugt. Sie verwendet keine persönlichen Bestzeiten oder Trainingsläufe.
+Zwischen Plattformen erlaubt der Prüfer 10 ns in Zeiten, 0,000001
+Streckeneinheiten in Positionen und 0,00000001 rad im Winkel. Anzahl
+und Kontakte der Datenpunkte müssen übereinstimmen. Veröffentlicht wird
+die vom Server selbst nachgefahrene Runde.
 
 Optional nach bestandenem Test
 -----------------------------

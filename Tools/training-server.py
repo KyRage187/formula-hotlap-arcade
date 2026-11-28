@@ -34,11 +34,9 @@ def verified_driver(submission, trainer, folder):
     with tempfile.TemporaryDirectory(dir=folder) as staging:
         trace = Path(staging) / "lap.json"
         trace.write_text(json.dumps(lap, allow_nan=False), encoding="utf-8")
-        subprocess.run([str(trainer), "--verify-replay", str(trace)], check=True, timeout=8, capture_output=True)
-        original = lap["record"]
-        replay = [{key: sample[key] for key in ("time", "x", "y", "heading", "impact") if key in sample}
-                  for sample in original["replay"]]
-        record = {"time": original["time"], "splits": original["splits"], "replay": replay}
+        verified = subprocess.run([str(trainer), "--verify-replay", str(trace), "--json"],
+                                  check=True, timeout=8, capture_output=True)
+        record = json.loads(verified.stdout)
         driver = {"id": driver_id, "name": name, "generation": generation,
                   "modelType": f"Geteilt · Kandidat #{candidate}", "record": record}
         output = Path(staging) / "driver.json"
