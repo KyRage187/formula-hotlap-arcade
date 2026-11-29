@@ -1,16 +1,11 @@
-# Formula Hotlapt für Windows
+# Formula Hotlap für Windows
 
-## Systemanforderungen
+Du brauchst Windows 11 x64 und für geteilte Fahrer eine Internetverbindung.
 
-- Windows 11, x64
-- Internetzugang für geteilte Fahrer
+1. [Das Windows-ZIP herunterladen](https://github.com/KyRage187/formula-hotlap-arcade/releases/latest/download/Formula-Hotlap-Windows-x64.zip).
+2. Das ZIP vollständig in einen Ordner entpacken.
+3. `Formula Hotlap.exe` im entpackten Ordner öffnen.
 
-## Installation
+Swift, .NET und Python für die mitgelieferten Module sind im ZIP enthalten. Der Build ist unsigniert. Abhängig von den Windows-Sicherheitseinstellungen kann der Start blockiert werden.
 
-Formula Hotlapt für Windows wird für den Microsoft Store vorbereitet. Der Store-Link erscheint hier, sobald das Spiel verfügbar ist. Das Paket enthält die erforderlichen Laufzeitdateien.
-
-## Spielen und trainieren
-
-- **Fahren** startet die Outlap. **A/D** lenkt, **S** bremst und **C** wechselt die Kamera.
-- **Trainieren** öffnet den eingebauten Trainer. Eine bestätigte Trainingsrunde kannst du benennen und über **Freigeben** teilen.
-- Unter **Geteilte Fahrer → Aktualisieren** lädst du den Katalog. Wähle bei einem Fahrer **Replay ansehen** oder **Als Ghost fahren**.
+[Zurück zur Spielübersicht](README.md)

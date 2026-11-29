@@ -1,65 +1,23 @@
-# Formula Hotlapt
+# Formula Hotlap
 
 Fahre auf Zeit, trainiere eigene Fahrer und teile ihre Runden als Ghosts.
 
-## Spielen und trainieren
-
-[Formula Hotlapt für Windows](INSTALL-WINDOWS.md)
-
-Für Windows ist die Installation über den Microsoft Store vorgesehen. Der eingebaute Trainer ist dabei. Eigene Python-Module lassen sich im Mac-Build einbinden.
-
-## Entwicklung auf dem Mac
-
-Benötigt einen Mac mit Apple Silicon, macOS 13 oder neuer und die Xcode Command Line Tools mit Swift. Der lokale Build verwendet eine Ad-hoc-Signatur.
-
-```sh
-./build.sh "outputs/Formula Hotlapt.app"
-open "outputs/Formula Hotlapt.app"
-```
-
-Neben der App entsteht das Python-Starterpaket. Persönliche Bestzeiten, Replays und lokale Trainingsdaten liegen im Benutzerprofil.
-
-## Tasten
-
-| Taste | Funktion |
+| Spielen auf | Download |
 | --- | --- |
-| Enter | Outlap aus dem Hauptmenü starten |
-| A / D | Lenken |
-| S | Bremsen |
-| C | Kamera wechseln |
-| R | Aktuellen Versuch neu starten |
-| Esc | Pause öffnen oder fortsetzen |
+| **Mac** · Apple Silicon, macOS 13 oder neuer | [Formula Hotlap für Mac herunterladen](https://github.com/KyRage187/formula-hotlap-arcade/releases/latest/download/Formula-Hotlap-macOS-Apple-Silicon.zip) |
+| **Windows** · Windows 11 x64 | [Formula Hotlap für Windows herunterladen](https://github.com/KyRage187/formula-hotlap-arcade/releases/latest/download/Formula-Hotlap-Windows-x64.zip) |
 
-## Lokales Training
+## Starten
 
-Öffne **Trainieren → Trainieren**, wähle den Algorithmus und lege die Fahrerzahl fest. Module mit Mutationsstärke zeigen dafür einen zusätzlichen Regler. **Moduldateien öffnen** zeigt die mitgelieferte Vorlage und Protokolldoku im Finder. Kopiere den Ordner für eigene Änderungen. Über **Modul hinzufügen** kannst du das entpackte Starter-ZIP oder ein eigenes Python-Modul einbinden. [Starter-Anleitung](Resources/PythonTrainingExample/README.md) · [Spezifikation für eigene Module](Resources/PythonTrainingExample/PROTOCOL.md)
+- **Mac.** ZIP entpacken und `Formula Hotlap.app` öffnen. Der Build ist nicht von Apple notarisiert. Wenn macOS die App beim ersten Start blockiert, beschreibt Apple die Freigabe für diese einzelne App. [Apple-Anleitung](https://support.apple.com/de-de/102445)
+- **Windows.** ZIP vollständig entpacken und im entpackten Ordner `Formula Hotlap.exe` öffnen. Die Laufzeiten sind enthalten. [Windows-Startanleitung](INSTALL-WINDOWS.md)
 
-## Prüfen
+Beim Update kannst du den neuen Build in einen beliebigen Ordner entpacken. Spielstände liegen im Benutzerprofil und werden automatisch geladen.
 
-```sh
-mkdir -p .build/modules
-swiftc -O -warnings-as-errors -module-cache-path .build/modules \
-  Sources/Driving.swift Sources/LapTrace.swift Sources/SlideSetups.swift \
-  Sources/TrailCurve.swift Tests/DrivingTests.swift -o .build/DrivingTests
-.build/DrivingTests
-```
+## Fahren und trainieren
 
-Das Live-Training mit Testmodulen prüfen:
+- **Fahren** startet die Outlap mit Auto-Gas. **A/D** oder **←/→** lenkt, **S** oder **↓** bremst, **C** wechselt die Kamera, **Esc** pausiert und **R** startet den Versuch neu. In der Pause wechselt **L** das Streckenlicht.
+- **Trainieren** öffnet die Fahrerbibliothek. Unter **Trainieren** wählst du ein Modul und stellst die Fahrerzahl ein. Für eigene Python-Module findest du die Vorlage im Setup unter **Moduldateien öffnen**. [Starter-Anleitung](Resources/PythonTrainingExample/README.md) · [Modulprotokoll](Resources/PythonTrainingExample/PROTOCOL.md)
+- Eine bestätigte Trainingsrunde kannst du als Fahrer speichern und über **Freigeben** teilen. Unter **Geteilte Fahrer → Aktualisieren** findest du veröffentlichte Fahrer für Replays und Ghosts.
 
-```sh
-swiftc -O -warnings-as-errors -module-cache-path .build/modules \
-  Sources/{Driving,LapTrace,TrainingModule,TrainingReplay,TrainingRunner,TrainingSession,SharedDrivers,PythonTrainingModule,EvolutionTrainingAlgorithm,LocalDriverLibrary}.swift \
-  Tools/MaxPolicy.swift Tests/LiveTrainingTests.swift -o .build/LiveTrainingTests
-.build/LiveTrainingTests
-```
-
-[Unabhängigen CMA-ES-Adapter mit Testdaten prüfen](Tools/PythonModuleQA/README.md).
-
-Eine gespeicherte Trainingsrunde mit ihren Eingaben erneut simulieren:
-
-```sh
-"outputs/Formula Hotlapt.app/Contents/MacOS/MaxTrainer" \
-  --verify-replay /pfad/zur/gespeicherten-runde.json
-```
-
-[Roadmap](ROADMAP.md) · [Trainingswerkzeuge](Tools/README.md)
+[Releases und Versionshinweise](https://github.com/KyRage187/formula-hotlap-arcade/releases)
