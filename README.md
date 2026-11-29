@@ -10,7 +10,7 @@ Fahre auf Zeit, trainiere eigene Fahrer und teile ihre Runden als Ghosts.
 ## Starten
 
 - **Mac.** ZIP entpacken und `Formula Hotlap.app` öffnen. Der Build ist nicht von Apple notarisiert. Wenn macOS die App beim ersten Start blockiert, beschreibt Apple die Freigabe für diese einzelne App. [Apple-Anleitung](https://support.apple.com/de-de/102445)
-- **Windows.** ZIP vollständig entpacken und im entpackten Ordner `Formula Hotlap.exe` öffnen. Die Laufzeiten sind enthalten. [Windows-Startanleitung](INSTALL-WINDOWS.md)
+- **Windows.** ZIP vollständig entpacken und im entpackten Ordner `Formula Hotlap.exe` öffnen.[Windows-Startanleitung](INSTALL-WINDOWS.md)
 
 Beim Update kannst du den neuen Build in einen beliebigen Ordner entpacken. Spielstände liegen im Benutzerprofil und werden automatisch geladen.
 
